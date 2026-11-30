@@ -34,7 +34,7 @@
     </svg>
   `;
 
-  const VIEWS = ['home', 'about', 'news', 'rosters', 'schedules', 'standings', 'developers'];
+  const VIEWS = ['home', 'about', 'news', 'rosters', 'schedules', 'standings', 'developers', 'privacy'];
 
   const DEV_TEAM_MEMBERS = [
     {
@@ -277,6 +277,9 @@
           break;
         case 'developers':
           this.renderDevelopersView(mount);
+          break;
+        case 'privacy':
+          this.renderPrivacyView(mount);
           break;
         case 'home':
         default:
@@ -2796,6 +2799,123 @@
         if (mount && (!window.location.hash || window.location.hash === '#home')) {
           this.renderHomeView(mount);
         }
+      }
+    },
+
+    renderPrivacyView: function(mount) {
+      const slideStageCls = shouldAnimateSlide ? ('vh-page-stage vh-page-enter-' + slideDirection) : 'vh-page-stage';
+      shouldAnimateSlide = false;
+
+      mount.innerHTML = `
+        <div class="${slideStageCls}">
+          <section class="vh-news-hero-banner" id="vh-privacy-hero-banner">
+            <img src="assets/stadium-facility.jpg" alt="Apex State Athletics Facility" class="vh-news-hero-bg" onerror="this.style.display='none'">
+            <div class="vh-news-hero-scrim" aria-hidden="true"></div>
+
+            <div class="vh-news-hero-inner">
+              <div class="vh-news-hero-top">
+                <div class="flex items-center gap-2.5">
+                  <span class="vh-accent-bar" style="background:#52C872;"></span>
+                  <span class="vh-shop-eyebrow" style="color:#D4F9E0;">GOVERNANCE &amp; COMPLIANCE • PRIVACY POLICY</span>
+                </div>
+                <span class="vh-news-hero-count">Effective: November 2026</span>
+              </div>
+
+              <div>
+                <h1 id="vh-flip-privacy" class="vh-shop-display text-white text-3xl sm:text-5xl" style="font-weight:300; color:#FFFFFF; margin:0 0 10px 0;">
+                  Transparent <span style="color:#C1FBD4; font-weight:500;">privacy</span> &amp; data protection.
+                </h1>
+                <p style="font-size:14px; color:rgba(255,255,255,0.78); max-width:44rem; line-height:1.58; margin:0;">
+                  How VarsityHub (Apex State University Athletics) handles public athletic information, portal records, medical clearance documents, and local browser storage.
+                </p>
+              </div>
+
+              <div class="vh-news-filter-row">
+                <a href="#home" class="vh-news-filter-pill" style="text-decoration:none;">← Back to Home</a>
+                <a href="#about" class="vh-news-filter-pill is-active" style="text-decoration:none;">About Athletics</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="vh-light-page-band" data-vh-pixel-blast data-pb-cell-size="12" data-pb-speed="0.5" data-pb-coverage="1.3">
+            <div class="vh-viewer-contained vh-privacy-stack">
+              <div class="vh-privacy-summary" data-vh-scroll-reveal>
+                <div style="max-width:46rem;">
+                  <span class="vh-privacy-badge" style="margin-bottom:10px;">PRIVACY SUMMARY</span>
+                  <h2 class="vh-privacy-title" style="font-size:22px; margin-bottom:6px;">Local-First Athletic Platform Without Third-Party Ad Tracking</h2>
+                  <p class="vh-privacy-text">
+                    VarsityHub stores operational roster, fixture, standings, and portal clearance records locally in your browser. Public viewer pages display only athletic competition information and never expose confidential medical scans or portal credentials.
+                  </p>
+                </div>
+                <a href="#home" class="vh-pill-btn vh-pill-btn--outline text-xs" style="white-space:nowrap;">Return Home</a>
+              </div>
+
+              <div class="vh-privacy-grid" data-vh-scroll-reveal style="--vh-sr-delay:60ms;">
+                <article class="vh-privacy-card">
+                  <span class="vh-privacy-badge">01 · PUBLIC DATA</span>
+                  <h3 class="vh-privacy-title">Public Athletic &amp; Team Information</h3>
+                  <ul class="vh-privacy-list">
+                    <li>Public viewer routes (Home, News, Rosters, Schedules, Standings, About, Developers) display varsity team names, sport &amp; division assignments, jersey numbers, match results, coaching directory contacts, and press notices.</li>
+                    <li>No visitor registration or personal profile tracking is required to browse public schedules, rosters, or division standings.</li>
+                  </ul>
+                </article>
+
+                <article class="vh-privacy-card">
+                  <span class="vh-privacy-badge">02 · PORTAL RECORDS</span>
+                  <h3 class="vh-privacy-title">Student-Athlete &amp; Coaching Portal Data</h3>
+                  <ul class="vh-privacy-list">
+                    <li>Authenticated Athlete, Coach, and Admin portals manage student-athlete records including eligibility status, clearance validity dates (365-day cycle), physical measurements (height, weight, BMI), training attendance, and digital credential IDs.</li>
+                    <li>Coaching staff views are scoped strictly to each coach's Admin-assigned sport category and division (Men's or Women's).</li>
+                  </ul>
+                </article>
+
+                <article class="vh-privacy-card">
+                  <span class="vh-privacy-badge">03 · CONFIDENTIAL FILES</span>
+                  <h3 class="vh-privacy-title">Medical Clearance Documents &amp; Uploads</h3>
+                  <ul class="vh-privacy-list">
+                    <li>Physician-signed clearance uploads (<code>VH-MED-NEW-2026</code> and <code>VH-MED-INJURY-2026</code>, image or PDF up to 500 KB) submitted through the Athlete Portal are accessible only for Admin Mailbox clearance review.</li>
+                    <li>Uploaded documents and clinical review remarks are never published on public viewer pages or athlete public rosters.</li>
+                  </ul>
+                </article>
+
+                <article class="vh-privacy-card">
+                  <span class="vh-privacy-badge">04 · STORAGE &amp; COOKIES</span>
+                  <h3 class="vh-privacy-title">Client-Side Browser Storage &amp; Zero Trackers</h3>
+                  <ul class="vh-privacy-list">
+                    <li>VarsityHub operates as a static client-side application storing portal state in browser <code>localStorage</code> and <code>sessionStorage</code> so data persists cleanly across visits without external server resale.</li>
+                    <li>We do not run third-party advertising cookies, cross-site behavioral trackers, or data-broker telemetry scripts.</li>
+                  </ul>
+                </article>
+
+                <article class="vh-privacy-card">
+                  <span class="vh-privacy-badge">05 · ACCESS &amp; RETENTION</span>
+                  <h3 class="vh-privacy-title">Data Retention, Updates &amp; Removal</h3>
+                  <ul class="vh-privacy-list">
+                    <li>Records remain stored in browser storage until updated or deleted by an authorized Administrator, or cleared by clearing your browser's site data for this domain.</li>
+                    <li>Student-athletes and staff may request roster updates, profile corrections, or clearance document reviews through the Athletics Administration Office.</li>
+                  </ul>
+                </article>
+
+                <article class="vh-privacy-card">
+                  <span class="vh-privacy-badge">06 · CONTACT &amp; LINKS</span>
+                  <h3 class="vh-privacy-title">External Links &amp; Athletics Contact</h3>
+                  <ul class="vh-privacy-list">
+                    <li>External links (such as GitHub, LinkedIn, X/Twitter, or email/telephone actions) leave the VarsityHub site and are subject to those providers' respective privacy policies.</li>
+                    <li>For privacy questions or record requests, contact <strong>athletics@apexstate.edu</strong> or call <strong>(555) 234-8900</strong>.</li>
+                  </ul>
+                </article>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+
+      if (window.VH.motion && typeof window.VH.motion.FlipWords === 'function') {
+        window.VH.motion.FlipWords(document.getElementById('vh-flip-privacy'), {
+          before: 'Transparent',
+          words: ['privacy', 'clearance', 'record'],
+          after: '& data protection.'
+        });
       }
     },
 

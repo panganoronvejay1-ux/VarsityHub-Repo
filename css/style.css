@@ -11259,3 +11259,108 @@ body {
     border-radius: 14px;
   }
 }
+
+/* ==================================================
+   40. Privacy Policy View — Shopify DESIGN.md Track
+   ================================================== */
+#viewer-main-mount .vh-privacy-stack {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+#viewer-main-mount .vh-privacy-summary {
+  background: #FBFBF5;
+  border: 1px solid #E4E4E7;
+  border-radius: 16px;
+  padding: 28px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+#viewer-main-mount .vh-privacy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+#viewer-main-mount .vh-privacy-card {
+  background: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 12px;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 180ms ease;
+}
+
+#viewer-main-mount .vh-privacy-card:hover {
+  border-color: #000000;
+}
+
+#viewer-main-mount .vh-privacy-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  background: #C1FBD4;
+  color: #000000;
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+  font-feature-settings: "ss03" 1;
+}
+
+#viewer-main-mount .vh-privacy-title {
+  font-family: 'NeueHaasGrotesk Display', 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.28;
+  letter-spacing: 0.3px;
+  color: #000000;
+  font-feature-settings: "ss03" 1;
+  margin: 0;
+}
+
+#viewer-main-mount .vh-privacy-text,
+#viewer-main-mount .vh-privacy-list {
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 14px;
+  font-weight: 420;
+  line-height: 1.58;
+  color: #52525B;
+  font-feature-settings: "ss03" 1;
+  margin: 0;
+}
+
+#viewer-main-mount .vh-privacy-list {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (max-width: 768px) {
+  #viewer-main-mount .vh-privacy-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  #viewer-main-mount .vh-privacy-summary,
+  #viewer-main-mount .vh-privacy-card {
+    padding: 22px 18px;
+    border-radius: 14px;
+  }
+}
