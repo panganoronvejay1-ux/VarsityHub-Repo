@@ -333,20 +333,45 @@
     const writeRes = safeWriteAll(requests, messages);
     if (!writeRes.ok) return writeRes;
 
-    // Sync into existing athlete record clearance fields
+    // Sync into existing athlete record clearance fields + Coach availability board
     if (athlete) {
       if (req.decision === 'approved') {
-        window.VH.records.athletes.update(athlete.id, {
+        const updatedAth = window.VH.records.athletes.update(athlete.id, {
           status: 'Active',
           clearanceState: 'Cleared',
           validUntil: validUntil,
           clearanceValidUntil: validUntil,
-          clearedAt: today
+          clearedAt: today,
+          clearedTimestamp: nowIso
         });
+        if (window.VH.coachOps && typeof window.VH.coachOps.syncClearanceToAvailability === 'function') {
+          window.VH.coachOps.syncClearanceToAvailability(updatedAth || athlete.id, req.reviewedBy || 'Admin Clearance Approval');
+        } else {
+          try {
+            const availKey = (window.VH.CONFIG && window.VH.CONFIG.STORAGE_KEYS && window.VH.CONFIG.STORAGE_KEYS.AVAILABILITY) || 'vh.v1.athlete_availability';
+            const availMap = window.VH.storage ? (window.VH.storage.get(availKey) || {}) : JSON.parse(window.localStorage.getItem(availKey) || '{}');
+            const prev = availMap[athlete.id] || {};
+            availMap[athlete.id] = Object.assign({}, prev, {
+              status: 'Cleared to play',
+              injuryArea: '',
+              injuryType: '',
+              expectedReturn: '',
+              returnToPlayStage: 'cleared',
+              eligibilityDocsComplete: true,
+              updatedByName: req.reviewedBy || 'Admin Clearance Approval',
+              updatedAt: nowIso
+            });
+            if (window.VH.storage) window.VH.storage.set(availKey, availMap);
+            else window.localStorage.setItem(availKey, JSON.stringify(availMap));
+          } catch (_) {}
+        }
       } else {
-        window.VH.records.athletes.update(athlete.id, {
+        const updatedAth = window.VH.records.athletes.update(athlete.id, {
           clearanceState: 'Rejected'
         });
+        if (window.VH.coachOps && typeof window.VH.coachOps.syncClearanceToAvailability === 'function') {
+          window.VH.coachOps.syncClearanceToAvailability(updatedAth || athlete.id, req.reviewedBy || 'Admin Clearance Review');
+        }
       }
     }
 

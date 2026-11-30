@@ -630,39 +630,111 @@
     return updated;
   }
 
+  function syncClearanceToAvailability(athleteOrId, sourceLabel) {
+    const ath = typeof athleteOrId === 'string'
+      ? (window.VH.records && window.VH.records.athletes ? window.VH.records.athletes.get(athleteOrId) : null)
+      : athleteOrId;
+    if (!ath || !ath.id) return false;
+    const today = new Date().toISOString().split('T')[0];
+    const clr = (window.VH.services && window.VH.services.clearance)
+      ? window.VH.services.clearance.getClearance(ath, today)
+      : { isCleared: ath.clearanceState === 'Cleared' && ath.status === 'Active' };
+
+    const availMap = safeRead(KEYS.AVAILABILITY, {});
+    const prev = availMap[ath.id] || {};
+    const nowIso = new Date().toISOString();
+
+    if (clr.isCleared) {
+      availMap[ath.id] = Object.assign({}, prev, {
+        status: 'Cleared to play',
+        injuryArea: '',
+        injuryType: '',
+        injuryReportedAt: '',
+        expectedReturn: '',
+        returnToPlayStage: 'cleared',
+        eligibilityDocsComplete: true,
+        updatedByName: sourceLabel || 'Admin Clearance Approval',
+        updatedAt: nowIso
+      });
+    } else {
+      availMap[ath.id] = Object.assign({}, prev, {
+        status: ath.status === 'Injured' ? 'Injured' : 'Uncleared to play',
+        returnToPlayStage: 'rest',
+        eligibilityDocsComplete: false,
+        updatedByName: sourceLabel || 'Clearance Sync',
+        updatedAt: nowIso
+      });
+    }
+    safeWrite(KEYS.AVAILABILITY, availMap);
+    return true;
+  }
+
   // --- Athlete Availability & Health Board ---
   function getTeamAvailabilityBoard(coachId) {
     const athletes = getAssignedAthletes(coachId);
-    const availMap = safeRead(KEYS.AVAILABILITY, {});
     const today = new Date().toISOString().split('T')[0];
 
     window.VH.rbac.logAudit('view_team_availability', 'athlete_availability', coachId, null, { athleteCount: athletes.length });
 
-    return athletes.map(rawAth => {
+    let availDirty = false;
+    const availMapLatest = safeRead(KEYS.AVAILABILITY, {});
+
+    const board = athletes.map(rawAth => {
       const ath = resolveExpiredSuspension(rawAth, today) || rawAth;
-      const freshAvail = safeRead(KEYS.AVAILABILITY, {});
-      const rec = freshAvail[ath.id] || {};
+      const rec = availMapLatest[ath.id] || {};
       const clr = window.VH.services && window.VH.services.clearance
         ? window.VH.services.clearance.getClearance(ath, today)
         : { isCleared: ath.clearanceState === 'Cleared', status: ath.clearanceState || 'Unverified', daysRemaining: 0, renewSoon: false };
       const defaultStatus = clr.isCleared ? 'Cleared to play' : (ath.status === 'Injured' ? 'Injured' : 'Uncleared to play');
+
+      let resolvedStatus = rec.status || defaultStatus;
+      const clearedAtStamp = ath.clearedTimestamp || (ath.clearedAt ? ath.clearedAt + 'T23:59:59Z' : '') || '';
+      if (clr.isCleared) {
+        const isStaleHold = resolvedStatus === 'Uncleared to play' ||
+          resolvedStatus === 'Suspended' ||
+          ((resolvedStatus === 'Injured' || resolvedStatus === 'Recovering') &&
+            Boolean(clr.suspensionAutoCleared || (clearedAtStamp && (!rec.updatedAt || rec.updatedAt <= clearedAtStamp))));
+        if (isStaleHold) {
+          resolvedStatus = 'Cleared to play';
+          availMapLatest[ath.id] = Object.assign({}, rec, {
+            status: 'Cleared to play',
+            injuryArea: '',
+            injuryType: '',
+            expectedReturn: '',
+            returnToPlayStage: 'cleared',
+            eligibilityDocsComplete: true,
+            updatedByName: clr.suspensionAutoCleared ? 'System Auto-Clearance' : 'Admin Clearance Sync',
+            updatedAt: new Date().toISOString()
+          });
+          availDirty = true;
+        }
+      } else if (resolvedStatus === 'Cleared to play' || resolvedStatus === 'Cleared with restrictions') {
+        resolvedStatus = ath.status === 'Injured' ? 'Injured' : 'Uncleared to play';
+      }
+
+      const activeRec = availMapLatest[ath.id] || rec;
       return {
         athlete: ath,
-        availabilityStatus: rec.status || defaultStatus,
-        injuryArea: rec.injuryArea || '',
-        injuryType: rec.injuryType || '',
-        injuryReportedAt: rec.injuryReportedAt || '',
-        expectedReturn: rec.expectedReturn || ath.injuredUntil || '',
-        returnToPlayStage: rec.returnToPlayStage || (clr.isCleared ? 'cleared' : 'rest'),
+        availabilityStatus: resolvedStatus,
+        injuryArea: activeRec.injuryArea || '',
+        injuryType: activeRec.injuryType || '',
+        injuryReportedAt: activeRec.injuryReportedAt || '',
+        expectedReturn: activeRec.expectedReturn || ath.injuredUntil || '',
+        returnToPlayStage: activeRec.returnToPlayStage || (clr.isCleared ? 'cleared' : 'rest'),
         clearanceOnFile: clr.isCleared,
         clearanceExpiresOn: ath.validUntil || '',
         renewSoon: clr.renewSoon || false,
-        attendance: rec.attendance || { present: 0, absent: 0, excused: 0 },
-        eligibilityDocsComplete: rec.eligibilityDocsComplete !== undefined ? rec.eligibilityDocsComplete : clr.isCleared,
-        updatedByName: rec.updatedByName || 'Initial Seed',
-        updatedAt: rec.updatedAt || null
+        attendance: activeRec.attendance || { present: 0, absent: 0, excused: 0 },
+        eligibilityDocsComplete: clr.isCleared,
+        updatedByName: activeRec.updatedByName || 'Initial Seed',
+        updatedAt: activeRec.updatedAt || null
       };
     });
+
+    if (availDirty) {
+      safeWrite(KEYS.AVAILABILITY, availMapLatest);
+    }
+    return board;
   }
 
   function updateAthleteAvailability(coachId, athleteId, patch) {
@@ -1219,6 +1291,7 @@
     getAthleteSchedules: getAthleteSchedules,
     markDeliveryRead: markDeliveryRead,
     getTeamAvailabilityBoard: getTeamAvailabilityBoard,
+    syncClearanceToAvailability: syncClearanceToAvailability,
     updateAthleteAvailability: updateAthleteAvailability,
     recordAttendance: recordAttendance,
     getAvailabilityHistory: getAvailabilityHistory,

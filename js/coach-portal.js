@@ -121,7 +121,25 @@
 
       this.renderShell();
       this.initInteractions();
+      this.bindCrossTabRefresh();
       this.switchModule('schedules');
+    },
+
+    bindCrossTabRefresh: function() {
+      if (this._crossTabBound || typeof window.addEventListener !== 'function') return;
+      this._crossTabBound = true;
+      const refreshModule = () => {
+        const user = window.VH.auth ? window.VH.auth.getUser() : null;
+        if (!user || user.role !== 'coach') return;
+        const mount = document.getElementById('coach-main-mount');
+        if (mount) this.switchModule(currentModule);
+      };
+      window.addEventListener('storage', (e) => {
+        if (!e || !e.key || e.key.indexOf('vh.v1.') === 0) {
+          refreshModule();
+        }
+      });
+      window.addEventListener('focus', refreshModule);
     },
 
     renderNavItem: function(m, badgeVal) {
@@ -1282,9 +1300,9 @@
         ? window.VH.services.clearance.getClearance(ath)
         : { isCleared: Boolean(r && r.clearanceOnFile), status: ath.clearanceState || 'Unverified', reasons: [] };
       const avail = String((r && r.availabilityStatus) || '');
-      const medicallyCleared = Boolean(r && r.clearanceOnFile) || Boolean(clr && clr.isCleared);
-      const isClearedToPlay = medicallyCleared && (avail === 'Cleared to play' || avail === 'Cleared with restrictions' || !avail);
-      const isRestricted = avail === 'Cleared with restrictions';
+      const medicallyCleared = Boolean(clr && clr.isCleared);
+      const isRestricted = medicallyCleared && avail === 'Cleared with restrictions';
+      const isClearedToPlay = medicallyCleared && avail !== 'Injured' && avail !== 'Recovering';
       const label = isClearedToPlay
         ? (isRestricted ? 'Cleared w/ Restrictions' : 'Cleared to Play')
         : (avail === 'Injured' || avail === 'Recovering' ? avail : 'Not Cleared');

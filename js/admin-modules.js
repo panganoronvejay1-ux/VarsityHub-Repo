@@ -2024,10 +2024,14 @@
       errBox.classList.add('hidden');
 
       // Save record using existing logic
+      let savedAth = null;
       if (isEdit) {
-        window.VH.records.athletes.update(athleteId, data);
+        savedAth = window.VH.records.athletes.update(athleteId, Object.assign({}, data, data.clearanceState === 'Cleared' ? { clearedTimestamp: new Date().toISOString() } : {}));
       } else {
-        window.VH.records.athletes.create(data);
+        savedAth = window.VH.records.athletes.create(data);
+      }
+      if (savedAth && window.VH.coachOps && typeof window.VH.coachOps.syncClearanceToAvailability === 'function') {
+        window.VH.coachOps.syncClearanceToAvailability(savedAth, 'Admin Roster Update');
       }
 
       // Run VerifyFlow Stage 4 (Checklist) -> Stage 5 (Scalloped Seal & Continue)
