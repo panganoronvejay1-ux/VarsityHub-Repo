@@ -991,58 +991,57 @@
           </section>
 
           <section class="vh-light-page-band" data-vh-pixel-blast data-pb-cell-size="12" data-pb-speed="0.5" data-pb-coverage="1.3">
-          <div class="vh-viewer-contained space-y-8">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5" data-vh-scroll-reveal>
-            <div class="bg-white border border-[#E4E4E7] rounded-[20px] p-7 shadow-none">
-              <span class="vh-pill-tag inline-block mb-4">01 • READINESS</span>
-              <h3 class="text-lg font-semibold text-[#0B1410] mb-2" data-vh-blur-reveal data-vh-blur="13">Physiological Readiness</h3>
-              <p class="text-xs text-[#71717A] leading-relaxed">
+          <div class="vh-viewer-contained vh-about-stack">
+          <div class="vh-about-pillars-grid" data-vh-scroll-reveal>
+            <div class="vh-about-pillar-card">
+              <span class="vh-about-pill">01 • READINESS</span>
+              <h3 class="vh-about-pillar-title" data-vh-blur-reveal data-vh-blur="13">Physiological Readiness</h3>
+              <p class="vh-about-pillar-desc">
                 Routine biometric tracking, medical clearance verification, and individualized conditioning regimens keep our student-athletes at peak performance.
               </p>
             </div>
 
-            <div class="bg-white border border-[#E4E4E7] rounded-[20px] p-7 shadow-none">
-              <span class="vh-pill-tag inline-block mb-4">02 • SCHOLARSHIP</span>
-              <h3 class="text-lg font-semibold text-[#0B1410] mb-2" data-vh-blur-reveal data-vh-blur="13">Academic Integrity</h3>
-              <p class="text-xs text-[#71717A] leading-relaxed">
+            <div class="vh-about-pillar-card">
+              <span class="vh-about-pill">02 • SCHOLARSHIP</span>
+              <h3 class="vh-about-pillar-title" data-vh-blur-reveal data-vh-blur="13">Academic Integrity</h3>
+              <p class="vh-about-pillar-desc">
                 Maintaining academic grade standings, study requirements, and holistic development to ensure lifetime distinction beyond the arena.
               </p>
             </div>
 
-            <div class="bg-white border border-[#E4E4E7] rounded-[20px] p-7 shadow-none">
-              <span class="vh-pill-tag inline-block mb-4">03 • LEADERSHIP</span>
-              <h3 class="text-lg font-semibold text-[#0B1410] mb-2" data-vh-blur-reveal data-vh-blur="13">Conference Leadership</h3>
-              <p class="text-xs text-[#71717A] leading-relaxed">
+            <div class="vh-about-pillar-card">
+              <span class="vh-about-pill">03 • LEADERSHIP</span>
+              <h3 class="vh-about-pillar-title" data-vh-blur-reveal data-vh-blur="13">Conference Leadership</h3>
+              <p class="vh-about-pillar-desc">
                 Competing fiercely across 6 sanctioned sports disciplines, earning regional and national tournament honors with sportsmanship.
               </p>
             </div>
           </div>
 
-          <div class="bg-[#FBFBF5] border border-[#E4E4E7] rounded-[20px] p-8 sm:p-10 shadow-none space-y-6" data-vh-scroll-reveal style="--vh-sr-delay:80ms;">
-            <div>
-              <div class="vh-shop-eyebrow" style="color:#14532D; margin-bottom:4px;">COACHING STAFF</div>
-              <h3 class="text-2xl font-semibold text-[#0B1410]" data-vh-blur-reveal data-vh-blur="13">Head Coaches &amp; Mentors</h3>
-              <p class="text-xs text-[#71717A] mt-1">Our seasoned coaching staff brings decades of championship experience.</p>
+          <div class="vh-about-coaches-band" data-vh-scroll-reveal style="--vh-sr-delay:80ms;">
+            <div class="vh-about-coaches-head">
+              <div class="vh-about-coaches-eyebrow">COACHING STAFF</div>
+              <h3 class="vh-about-coaches-title" data-vh-blur-reveal data-vh-blur="13">Head Coaches &amp; Mentors</h3>
+              <p class="vh-about-coaches-sub">Our seasoned coaching staff brings decades of championship experience.</p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="vh-about-coaches-grid">
               ${coaches.map(c => {
                 const cat = categories.find(cat => cat.id === c.categoryId) || { name: c.categoryId };
+                const initials = String(c.name || 'CH').trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase();
                 return `
-                  <div class="p-6 rounded-[16px] bg-white border border-[#E4E4E7] flex flex-col justify-between">
+                  <div class="vh-about-coach-card">
                     <div>
-                      <div class="flex items-center justify-between gap-2 mb-4">
-                        <div class="w-10 h-10 rounded-full bg-[#0B1410] text-white font-semibold text-xs flex items-center justify-center">
-                          ${c.name.split(' ').map(n => n[0]).join('')}
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-[#D4F9E0] text-[#0B1410]">
+                      <div class="vh-about-coach-top">
+                        <div class="vh-about-coach-avatar" aria-hidden="true">${window.VH.utils.escapeHTML(initials)}</div>
+                        <span class="vh-about-coach-sport">
                           ${window.VH.utils.escapeHTML(cat.name)}
                         </span>
                       </div>
-                      <h4 class="font-semibold text-base text-[#0B1410]">${window.VH.utils.escapeHTML(c.name)}</h4>
-                      <div class="text-xs font-medium text-[#14532D] mt-0.5 mb-3">${window.VH.utils.escapeHTML(c.title || 'Head Coach')}</div>
+                      <h4 class="vh-about-coach-name">${window.VH.utils.escapeHTML(c.name)}</h4>
+                      <div class="vh-about-coach-role">${window.VH.utils.escapeHTML(c.title || 'Head Coach')}</div>
                     </div>
-                    <div class="pt-3 border-t border-[#E4E4E7] text-xs text-[#71717A] space-y-1">
+                    <div class="vh-about-coach-meta">
                       <div>${window.VH.utils.escapeHTML(c.email || '—')}</div>
                       <div>Office: ${window.VH.utils.escapeHTML(c.office || 'Athletics Complex')}</div>
                     </div>

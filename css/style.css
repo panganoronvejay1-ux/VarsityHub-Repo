@@ -10929,3 +10929,265 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================================================
+   38. About Page Cards — Shopify DESIGN.md Track
+       Light canvas (#FFFFFF / #FBFBF5), hairline borders (#E4E4E7),
+       aloe (#C1FBD4) & pistachio (#D4F9E0) 9999px pills,
+       Neue Haas / Inter ss03 typography, and elevated z-index over PixelBlast.
+   ================================================== */
+#viewer-main-mount .vh-light-page-band > .vh-viewer-contained {
+  position: relative;
+  z-index: 2;
+}
+
+#viewer-main-mount .vh-about-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+#viewer-main-mount .vh-about-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+#viewer-main-mount .vh-about-pillar-card {
+  position: relative;
+  z-index: 2;
+  background: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 12px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+#viewer-main-mount .vh-about-pillar-card:hover {
+  border-color: #000000;
+  transform: translateY(-2px);
+}
+
+#viewer-main-mount .vh-about-pill {
+  display: inline-flex;
+  align-items: center;
+  background: #C1FBD4;
+  color: #000000;
+  border-radius: 9999px;
+  padding: 5px 12px;
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+  font-feature-settings: "ss03" 1;
+  margin-bottom: 18px;
+}
+
+#viewer-main-mount .vh-about-pillar-title {
+  font-family: 'NeueHaasGrotesk Display', 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.28;
+  letter-spacing: 0.3px;
+  color: #000000;
+  font-feature-settings: "ss03" 1;
+  margin: 0 0 12px 0;
+}
+
+#viewer-main-mount .vh-about-pillar-desc {
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 14.5px;
+  font-weight: 420;
+  line-height: 1.58;
+  color: #52525B;
+  font-feature-settings: "ss03" 1;
+  margin: 0;
+}
+
+#viewer-main-mount .vh-about-coaches-band {
+  position: relative;
+  z-index: 2;
+  background: #FBFBF5;
+  border: 1px solid #E4E4E7;
+  border-radius: 20px;
+  padding: 36px;
+}
+
+#viewer-main-mount .vh-about-coaches-head {
+  margin-bottom: 24px;
+}
+
+#viewer-main-mount .vh-about-coaches-eyebrow {
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+  color: #14532D;
+  font-feature-settings: "ss03" 1;
+  margin: 0 0 6px 0;
+}
+
+#viewer-main-mount .vh-about-coaches-title {
+  font-family: 'NeueHaasGrotesk Display', 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: 0.42px;
+  color: #000000;
+  font-feature-settings: "ss03" 1;
+  margin: 0 0 8px 0;
+}
+
+#viewer-main-mount .vh-about-coaches-sub {
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 14.5px;
+  font-weight: 420;
+  line-height: 1.5;
+  color: #52525B;
+  font-feature-settings: "ss03" 1;
+  margin: 0;
+}
+
+#viewer-main-mount .vh-about-coaches-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+#viewer-main-mount .vh-about-coach-card {
+  background: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 12px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+#viewer-main-mount .vh-about-coach-card:hover {
+  border-color: #000000;
+  transform: translateY(-2px);
+}
+
+#viewer-main-mount .vh-about-coach-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+#viewer-main-mount .vh-about-coach-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: #000000;
+  color: #FFFFFF;
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#viewer-main-mount .vh-about-coach-sport {
+  display: inline-flex;
+  align-items: center;
+  background: #D4F9E0;
+  color: #000000;
+  border-radius: 9999px;
+  padding: 5px 12px;
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+  font-feature-settings: "ss03" 1;
+}
+
+#viewer-main-mount .vh-about-coach-name {
+  font-family: 'NeueHaasGrotesk Display', 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.3px;
+  color: #000000;
+  font-feature-settings: "ss03" 1;
+  margin: 0 0 4px 0;
+}
+
+#viewer-main-mount .vh-about-coach-role {
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.45;
+  color: #166534;
+  font-feature-settings: "ss03" 1;
+  margin: 0 0 18px 0;
+}
+
+#viewer-main-mount .vh-about-coach-meta {
+  padding-top: 14px;
+  border-top: 1px solid #E4E4E7;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: 'Inter Variable', 'Inter', 'Helvetica', 'Arial', sans-serif;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.49;
+  color: #52525B;
+  font-feature-settings: "ss03" 1;
+  word-break: break-word;
+}
+
+@media (max-width: 960px) {
+  #viewer-main-mount .vh-about-pillars-grid,
+  #viewer-main-mount .vh-about-coaches-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  #viewer-main-mount .vh-about-stack {
+    gap: 20px;
+  }
+
+  #viewer-main-mount .vh-about-pillars-grid,
+  #viewer-main-mount .vh-about-coaches-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  #viewer-main-mount .vh-about-pillar-card {
+    padding: 24px 20px;
+  }
+
+  #viewer-main-mount .vh-about-coaches-band {
+    padding: 24px 16px;
+    border-radius: 16px;
+  }
+
+  #viewer-main-mount .vh-about-coaches-title {
+    font-size: 24px;
+  }
+
+  #viewer-main-mount .vh-about-coach-card {
+    padding: 22px 18px;
+  }
+}
