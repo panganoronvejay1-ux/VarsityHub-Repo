@@ -348,7 +348,7 @@
      * @param {Object} [opts]
      * @returns {string} HTML markup
      */
-    renderMatchCard: function(game, opts) {
+    renderMatchCard: function (game, opts) {
       const showAction = !(opts && opts.showAction === false);
       const homeTeam = game.homeTeam || 'Apex Titans';
       const awayTeam = game.awayTeam || game.opponent || 'Opponent';
