@@ -3290,6 +3290,102 @@
 
     const teams = standingsRecord.teams || [];
     const overrides = standingsRecord.overrides || {};
+    const allGames = window.VH.records.games.list();
+    const customTeams = (window.VH.records.teams && typeof window.VH.records.teams.list === 'function')
+      ? window.VH.records.teams.list(t => t.categoryId === categoryId)
+      : [];
+    const byDivision = (window.VH.services.standings && typeof window.VH.services.standings.calculateByDivision === 'function')
+      ? window.VH.services.standings.calculateByDivision(allGames, categoryId, (currentCat && currentCat.teamName) || 'APEX', overrides, customTeams)
+      : { mens: teams, womens: [] };
+
+    const renderRanksDivTable = (divisionLabel, divTeams) => `
+      <div class="vh-card bg-vh-card border border-vh-border rounded-bento p-8 shadow-none space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h3 class="text-xl font-serif font-bold text-vh-dark">
+              ${window.VH.utils.escapeHTML(currentCat.name)} — ${divisionLabel}
+            </h3>
+            <span class="vh-pill-tag">${divisionLabel}</span>
+          </div>
+          <span class="text-xs text-vh-muted">
+            Last updated: ${standingsRecord.lastUpdated ? window.VH.utils.formatDate(standingsRecord.lastUpdated) : 'Current'}
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-vh-border-subtle text-xs uppercase font-bold tracking-wider text-vh-muted">
+                <th class="py-3 px-4">Rank</th>
+                <th class="py-3 px-4">Team</th>
+                <th class="py-3 px-3 text-center">P</th>
+                <th class="py-3 px-3 text-center">W</th>
+                <th class="py-3 px-3 text-center">L</th>
+                <th class="py-3 px-3 text-center">D</th>
+                <th class="py-3 px-3 text-center">PF</th>
+                <th class="py-3 px-3 text-center">PA</th>
+                <th class="py-3 px-3 text-center">GD</th>
+                <th class="py-3 px-4 text-center font-bold text-vh-dark">PTS</th>
+                <th class="py-3 px-4">Notes</th>
+                <th class="py-3 px-4 text-right">Override</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-vh-border-subtle">
+              ${divTeams.length === 0 ? `
+                <tr>
+                  <td colspan="12" class="py-8 text-center text-vh-muted">
+                    No record yet for ${window.VH.utils.escapeHTML(currentCat.name)} (${divisionLabel}).
+                  </td>
+                </tr>
+              ` : divTeams.map((t, idx) => {
+                const hasOverride = overrides[t.team];
+                return `
+                  <tr class="hover:bg-[#F9FAF9] transition-colors ${t.isHomeTeam ? 'bg-[#F9FAF9] font-semibold' : ''}">
+                    <td class="py-4 px-4 font-bold text-vh-dark">
+                      #${t.rank || idx + 1}
+                    </td>
+                    <td class="py-4 px-4">
+                      <div class="font-bold text-vh-dark flex items-center gap-2">
+                        <span>${window.VH.utils.escapeHTML(t.team)}</span>
+                        ${t.isHomeTeam ? '<span class="px-2 py-0.5 rounded-full text-[10px] bg-vh-dark text-white font-bold">HOME</span>' : ''}
+                      </div>
+                    </td>
+                    <td class="py-4 px-3 text-center text-xs">${t.played}</td>
+                    <td class="py-4 px-3 text-center text-xs font-semibold text-[#15803D]">${t.won}</td>
+                    <td class="py-4 px-3 text-center text-xs text-[#B91C1C]">${t.lost}</td>
+                    <td class="py-4 px-3 text-center text-xs text-vh-muted">${t.drawn}</td>
+                    <td class="py-4 px-3 text-center text-xs">${t.pointsFor}</td>
+                    <td class="py-4 px-3 text-center text-xs">${t.pointsAgainst}</td>
+                    <td class="py-4 px-3 text-center text-xs font-semibold ${t.diff >= 0 ? 'text-vh-dark' : 'text-[#B91C1C]'}">
+                      ${t.diff > 0 ? '+' + t.diff : t.diff}
+                    </td>
+                    <td class="py-4 px-4 text-center font-bold text-base text-vh-dark">
+                      ${t.pts}
+                    </td>
+                    <td class="py-4 px-4 text-xs">
+                      ${hasOverride ? `
+                        <span class="inline-block px-2 py-0.5 rounded-full text-[10px] bg-[#FEF2F2] text-[#B91C1C] border border-[#D93829]" title="${window.VH.utils.escapeHTML(hasOverride.reason || '')}">
+                          Manual: ${window.VH.utils.escapeHTML(hasOverride.reason || 'Overridden')}
+                        </span>
+                      ` : '<span class="text-vh-muted">—</span>'}
+                    </td>
+                    <td class="py-4 px-4 text-right">
+                      <button 
+                        type="button" 
+                        class="vh-pill-btn vh-pill-btn--outline text-xs py-1 px-3"
+                        onclick="window.VH.adminModules.openStandingsOverrideModal('${encodeURIComponent(t.team)}')"
+                      >
+                        Override
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
 
     mount.innerHTML = `
       <div class="space-y-6">
@@ -3301,7 +3397,7 @@
               <span class="vh-pill-tag mb-1">CONFERENCE LEADERBOARDS</span>
               <h2 class="text-2xl font-serif font-bold text-vh-dark">Ranks & Standings Management</h2>
               <p class="text-xs text-vh-muted mt-1">
-                Auto-calculated from official game results with manual disciplinary or forfeit override capabilities.
+                Auto-calculated from official game results by Men's &amp; Women's divisions with manual override capabilities.
               </p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -3334,90 +3430,9 @@
         <!-- Override Form Mount -->
         <div id="standings-override-container"></div>
 
-        <!-- Standings Table -->
-        <div class="vh-card bg-vh-card border border-vh-border rounded-bento p-8 shadow-none space-y-4">
-          <div class="flex justify-between items-center mb-2">
-            <h3 class="text-xl font-serif font-bold text-vh-dark">
-              ${window.VH.utils.escapeHTML(currentCat.name)} Standings Table
-            </h3>
-            <span class="text-xs text-vh-muted">
-              Last updated: ${standingsRecord.lastUpdated ? window.VH.utils.formatDate(standingsRecord.lastUpdated) : 'Current'}
-            </span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-vh-border-subtle text-xs uppercase font-bold tracking-wider text-vh-muted">
-                  <th class="py-3 px-4">Rank</th>
-                  <th class="py-3 px-4">Team</th>
-                  <th class="py-3 px-3 text-center">P</th>
-                  <th class="py-3 px-3 text-center">W</th>
-                  <th class="py-3 px-3 text-center">L</th>
-                  <th class="py-3 px-3 text-center">D</th>
-                  <th class="py-3 px-3 text-center">PF</th>
-                  <th class="py-3 px-3 text-center">PA</th>
-                  <th class="py-3 px-3 text-center">GD</th>
-                  <th class="py-3 px-4 text-center font-bold text-vh-dark">PTS</th>
-                  <th class="py-3 px-4">Notes</th>
-                  <th class="py-3 px-4 text-right">Override</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-vh-border-subtle">
-                ${teams.length === 0 ? `
-                  <tr>
-                    <td colspan="12" class="py-8 text-center text-vh-muted">
-                      No teams ranked yet. Record completed matches in Game Schedules or click "Recalculate from Games".
-                    </td>
-                  </tr>
-                ` : teams.map((t, idx) => {
-                  const hasOverride = overrides[t.team];
-                  return `
-                    <tr class="hover:bg-[#F9FAF9] transition-colors ${t.isHomeTeam ? 'bg-[#F9FAF9] font-semibold' : ''}">
-                      <td class="py-4 px-4 font-bold text-vh-dark">
-                        #${t.rank || idx + 1}
-                      </td>
-                      <td class="py-4 px-4">
-                        <div class="font-bold text-vh-dark flex items-center gap-2">
-                          <span>${window.VH.utils.escapeHTML(t.team)}</span>
-                          ${t.isHomeTeam ? '<span class="px-2 py-0.5 rounded-full text-[10px] bg-vh-dark text-white font-bold">HOME</span>' : ''}
-                        </div>
-                      </td>
-                      <td class="py-4 px-3 text-center text-xs">${t.played}</td>
-                      <td class="py-4 px-3 text-center text-xs font-semibold text-[#15803D]">${t.won}</td>
-                      <td class="py-4 px-3 text-center text-xs text-[#B91C1C]">${t.lost}</td>
-                      <td class="py-4 px-3 text-center text-xs text-vh-muted">${t.drawn}</td>
-                      <td class="py-4 px-3 text-center text-xs">${t.pointsFor}</td>
-                      <td class="py-4 px-3 text-center text-xs">${t.pointsAgainst}</td>
-                      <td class="py-4 px-3 text-center text-xs font-semibold ${t.diff >= 0 ? 'text-vh-dark' : 'text-[#B91C1C]'}">
-                        ${t.diff > 0 ? '+' + t.diff : t.diff}
-                      </td>
-                      <td class="py-4 px-4 text-center font-bold text-base text-vh-dark">
-                        ${t.pts}
-                      </td>
-                      <td class="py-4 px-4 text-xs">
-                        ${hasOverride ? `
-                          <span class="inline-block px-2 py-0.5 rounded-full text-[10px] bg-[#FEF2F2] text-[#B91C1C] border border-[#D93829]" title="${window.VH.utils.escapeHTML(hasOverride.reason || '')}">
-                            Manual: ${window.VH.utils.escapeHTML(hasOverride.reason || 'Overridden')}
-                          </span>
-                        ` : '<span class="text-vh-muted">—</span>'}
-                      </td>
-                      <td class="py-4 px-4 text-right">
-                        <button 
-                          type="button" 
-                          class="vh-pill-btn vh-pill-btn--outline text-xs py-1 px-3"
-                          onclick="window.VH.adminModules.openStandingsOverrideModal('${encodeURIComponent(t.team)}')"
-                        >
-                          Override
-                        </button>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <!-- Men's & Women's Division Standings Tables -->
+        ${renderRanksDivTable("Men's Division", byDivision.mens || [])}
+        ${renderRanksDivTable("Women's Division", byDivision.womens || [])}
 
       </div>
     `;
@@ -3675,6 +3690,7 @@
     const initial = {
       name: existingTeamName || '',
       categoryId: (storedTeam && storedTeam.categoryId) || categoryId,
+      division: (storedTeam && storedTeam.division) || (standingEntry && standingEntry.division) || "Men's",
       logo: (storedTeam && storedTeam.logo) || '',
       isHomeTeam: standingEntry ? Boolean(standingEntry.isHomeTeam) : (storedTeam ? Boolean(storedTeam.isHomeTeam) : false),
       played: standingEntry ? standingEntry.played : 0,
@@ -3698,7 +3714,14 @@
             ${categories.map(c => `<option value="${c.id}" ${initial.categoryId === c.id ? 'selected' : ''}>${window.VH.utils.escapeHTML(c.name)} (${c.code})</option>`).join('')}
           </select>
         </div>
-        <div class="flex items-center gap-2 pt-5">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-vh-muted mb-1">Division *</label>
+          <select id="mt-division" class="vh-select" required>
+            <option value="Men's" ${/women/i.test(initial.division) ? '' : 'selected'}>Men's Division</option>
+            <option value="Women's" ${/women/i.test(initial.division) ? 'selected' : ''}>Women's Division</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2 sm:col-span-2 pt-1">
           <input type="checkbox" id="mt-home" ${initial.isHomeTeam ? 'checked' : ''} style="width:18px; height:18px; accent-color:#0e8140;">
           <label for="mt-home" class="text-xs font-bold text-vh-dark cursor-pointer">Mark as Host / Home Varsity Team</label>
         </div>
@@ -3777,6 +3800,7 @@
       onSubmit: function(_formEl, runVerifyFlow, showErrors) {
         const teamName = document.getElementById('mt-name').value.trim();
         const targetCat = document.getElementById('mt-category').value;
+        const teamDiv = (document.getElementById('mt-division') ? document.getElementById('mt-division').value : "Men's") || "Men's";
         const logo = document.getElementById('mt-logo').value.trim();
         const isHome = document.getElementById('mt-home').checked;
         const played = parseInt(document.getElementById('mt-played').value, 10) || 0;
@@ -3791,7 +3815,7 @@
 
         // 1. Upsert into VH.records.teams (for Game Schedule & Standings logos)
         if (window.VH.records.teams) {
-          const teamPayload = { name: teamName, categoryId: targetCat, logo, isHomeTeam: isHome, played, won, lost, drawn, pointsFor: pf, pointsAgainst: pa, pts };
+          const teamPayload = { name: teamName, categoryId: targetCat, division: teamDiv, logo, isHomeTeam: isHome, played, won, lost, drawn, pointsFor: pf, pointsAgainst: pa, pts };
           if (storedTeam && storedTeam.id) {
             window.VH.records.teams.update(storedTeam.id, teamPayload);
           } else {
@@ -3804,7 +3828,7 @@
         const list = (rec.teams || []).slice();
         const matchName = isEdit ? existingTeamName : teamName;
         const idx = list.findIndex(t => String(t.team || '').toLowerCase() === String(matchName || '').toLowerCase());
-        const rowObj = { team: teamName, played, won, lost, drawn, pointsFor: pf, pointsAgainst: pa, diff: pf - pa, pts, isHomeTeam: isHome };
+        const rowObj = { team: teamName, division: teamDiv, played, won, lost, drawn, pointsFor: pf, pointsAgainst: pa, diff: pf - pa, pts, isHomeTeam: isHome };
         if (idx !== -1) list[idx] = Object.assign({}, list[idx], rowObj);
         else list.push(rowObj);
 

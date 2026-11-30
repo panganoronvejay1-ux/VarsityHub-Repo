@@ -1806,71 +1806,37 @@
       const currentCat = categories.find(c => c.id === activeStandingsCategory) || categories[0];
       const categoryId = currentCat ? currentCat.id : 'cat_basketball';
 
-      let standingsRecord = window.VH.records.standings.get(categoryId);
-      if (!standingsRecord || !standingsRecord.teams) {
-        const games = window.VH.records.games.list();
-        const calculated = window.VH.services.standings.calculateFromGames(games, categoryId, currentCat.teamName || 'APEX');
-        standingsRecord = { teams: calculated, lastUpdated: new Date().toISOString() };
-      }
+      const allGames = window.VH.records.games.list();
+      const customTeams = (window.VH.records.teams && typeof window.VH.records.teams.list === 'function')
+        ? window.VH.records.teams.list(t => t.categoryId === categoryId)
+        : [];
+      let standingsRecord = window.VH.records.standings.get(categoryId) || {};
+      const byDiv = (window.VH.services.standings && typeof window.VH.services.standings.calculateByDivision === 'function')
+        ? window.VH.services.standings.calculateByDivision(allGames, categoryId, (currentCat && currentCat.teamName) || 'APEX', standingsRecord.overrides, customTeams)
+        : { mens: [], womens: [] };
 
-      const teams = standingsRecord.teams || [];
+      const mensTeams = byDiv.mens || [];
+      const womensTeams = byDiv.womens || [];
 
-      const slideStageCls = shouldAnimateSlide ? ('vh-page-stage vh-page-enter-' + slideDirection) : 'vh-page-stage';
-      shouldAnimateSlide = false;
-
-      mount.innerHTML = `
-        <div class="${slideStageCls} space-y-8">
-          <!-- Redesigned Shopify Editorial Standings Hero Banner with FlipWords -->
-          <section class="vh-news-hero-banner" id="vh-standings-hero-banner">
-            <img src="assets/sports-football.jpg" alt="Varsity League Standings" class="vh-news-hero-bg" onerror="this.style.display='none'">
-            <div class="vh-news-hero-scrim" aria-hidden="true"></div>
-
-            <div class="vh-news-hero-inner">
-              <div class="vh-news-hero-top">
-                <div class="flex items-center gap-2.5">
-                  <span class="vh-accent-bar" style="background:#52C872;"></span>
-                  <span class="vh-shop-eyebrow" style="color:#D4F9E0;">LEAGUE STANDINGS • CONFERENCE TABLES</span>
-                </div>
-                <span class="vh-news-hero-count">
-                  Updated: ${standingsRecord.lastUpdated ? window.VH.utils.formatDate(standingsRecord.lastUpdated) : 'Current Season'}
-                </span>
-              </div>
-
-              <div>
-                <h1 id="vh-flip-standings" class="vh-shop-display text-white text-3xl sm:text-5xl" style="font-weight:300; color:#FFFFFF; margin:0 0 10px 0;">
-                  Conference <span style="color:#C1FBD4; font-weight:500;">verified</span> team standings.
-                </h1>
-                <p style="font-size:14px; color:rgba(255,255,255,0.78); max-width:38rem; line-height:1.55; margin:0;">
-                  Official collegiate conference tables computed from validated match results.
-                </p>
-              </div>
-
-              <!-- Category Selector Pills (strict 9999px pill geometry) -->
-              <div class="vh-news-filter-row" role="tablist" aria-label="Select sport standings table">
-                ${categories.map(c => `
-                  <button
-                    type="button"
-                    class="vh-news-filter-pill ${c.id === categoryId ? 'is-active' : ''}"
-                    onclick="window.VH.viewer.switchStandingsCategory('${c.id}')"
-                    aria-pressed="${c.id === categoryId ? 'true' : 'false'}"
-                  >
-                    ${window.VH.utils.escapeHTML(c.name)} (${c.code})
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-          </section>
-
-          <section class="vh-light-page-band" data-vh-pixel-blast data-pb-cell-size="12" data-pb-speed="0.5" data-pb-coverage="1.3">
-          <div class="vh-viewer-contained">
-          <div class="bg-white border border-[#E4E4E7] rounded-[20px] p-8 sm:p-10 shadow-none space-y-6">
-            <div class="flex justify-between items-center">
-              <h3 class="text-2xl font-semibold text-[#0B1410]">
-                ${window.VH.utils.escapeHTML(currentCat.name)} Conference Table
+      const renderStandingsTableCard = (divisionName, isWomen, divTeams, cardId) => `
+        <div class="vh-standings-card" id="${cardId}">
+          <div class="vh-standings-card-head">
+            <div>
+              <span class="vh-standings-div-pill ${isWomen ? 'is-women' : ''}">${divisionName}</span>
+              <h3 class="text-xl sm:text-2xl font-semibold text-[#000000] mt-2" style="margin-bottom:0;">
+                ${window.VH.utils.escapeHTML(currentCat ? currentCat.name : 'Varsity')} — ${divisionName} Standings
               </h3>
-              <span class="px-3.5 py-1 rounded-full text-xs font-semibold bg-[#D4F9E0] text-[#0B1410]">${currentCat.teamName}</span>
             </div>
+            <span class="px-3.5 py-1 rounded-full text-xs font-semibold" style="background:#FBFBF5; border:1px solid #E4E4E7; color:#0B1410;">
+              ${divTeams.length} ${divTeams.length === 1 ? 'Team' : 'Teams'}
+            </span>
+          </div>
 
+          ${divTeams.length === 0 ? `
+            <div class="vh-standings-empty">
+              No record yet for ${window.VH.utils.escapeHTML(currentCat ? currentCat.name : 'this sport')} (${divisionName}).
+            </div>
+          ` : `
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
@@ -1888,13 +1854,7 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[#E2E6E3]">
-                  ${teams.length === 0 ? `
-                    <tr>
-                      <td colspan="10" class="py-8 text-center text-gray-400 text-xs">
-                        No official standing matches recorded yet for this discipline.
-                      </td>
-                    </tr>
-                  ` : teams.map((t, idx) => `
+                  ${divTeams.map((t, idx) => `
                     <tr class="hover:bg-[#F9FAF9] transition-colors ${t.isHomeTeam ? 'bg-[#F0FDF4] font-bold' : ''}">
                       <td class="py-4 px-4 font-bold text-[#1E2E26]">
                         #${t.rank || idx + 1}
@@ -1925,12 +1885,65 @@
                 </tbody>
               </table>
             </div>
+          `}
 
-            <div class="pt-4 border-t border-[#E4E4E7] text-xs text-gray-400 flex justify-between items-center">
-              <span>Points System: Win = 3 PTS • Draw = 1 PT • Loss = 0 PTS</span>
-              <span>Tiebreakers: Wins → Point Differential → Points For</span>
-            </div>
+          <div class="pt-4 border-t border-[#E4E4E7] text-xs text-gray-400 flex flex-wrap justify-between items-center gap-2">
+            <span>Points System: Win = 3 PTS • Draw = 1 PT • Loss = 0 PTS</span>
+            <span>Tiebreakers: Wins → Point Differential → Points For</span>
           </div>
+        </div>
+      `;
+
+      const slideStageCls = shouldAnimateSlide ? ('vh-page-stage vh-page-enter-' + slideDirection) : 'vh-page-stage';
+      shouldAnimateSlide = false;
+
+      mount.innerHTML = `
+        <div class="${slideStageCls} space-y-8">
+          <!-- Redesigned Shopify Editorial Standings Hero Banner with FlipWords -->
+          <section class="vh-news-hero-banner" id="vh-standings-hero-banner">
+            <img src="assets/sports-football.jpg" alt="Varsity League Standings" class="vh-news-hero-bg" onerror="this.style.display='none'">
+            <div class="vh-news-hero-scrim" aria-hidden="true"></div>
+
+            <div class="vh-news-hero-inner">
+              <div class="vh-news-hero-top">
+                <div class="flex items-center gap-2.5">
+                  <span class="vh-accent-bar" style="background:#52C872;"></span>
+                  <span class="vh-shop-eyebrow" style="color:#D4F9E0;">LEAGUE STANDINGS • CONFERENCE TABLES</span>
+                </div>
+                <span class="vh-news-hero-count">
+                  Updated: ${standingsRecord.lastUpdated ? window.VH.utils.formatDate(standingsRecord.lastUpdated) : 'Current Season'}
+                </span>
+              </div>
+
+              <div>
+                <h1 id="vh-flip-standings" class="vh-shop-display text-white text-3xl sm:text-5xl" style="font-weight:300; color:#FFFFFF; margin:0 0 10px 0;">
+                  Conference <span style="color:#C1FBD4; font-weight:500;">verified</span> team standings.
+                </h1>
+                <p style="font-size:14px; color:rgba(255,255,255,0.78); max-width:38rem; line-height:1.55; margin:0;">
+                  Official collegiate conference tables separated by Men's and Women's divisions across all sports.
+                </p>
+              </div>
+
+              <!-- Category Selector Pills (strict 9999px pill geometry) -->
+              <div class="vh-news-filter-row" role="tablist" aria-label="Select sport standings table">
+                ${categories.map(c => `
+                  <button
+                    type="button"
+                    class="vh-news-filter-pill ${c.id === categoryId ? 'is-active' : ''}"
+                    onclick="window.VH.viewer.switchStandingsCategory('${c.id}')"
+                    aria-pressed="${c.id === categoryId ? 'true' : 'false'}"
+                  >
+                    ${window.VH.utils.escapeHTML(c.name)} (${c.code})
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="vh-light-page-band" data-vh-pixel-blast data-pb-cell-size="12" data-pb-speed="0.5" data-pb-coverage="1.3">
+          <div class="vh-viewer-contained vh-standings-stack">
+            ${renderStandingsTableCard("Men's Division", false, mensTeams, 'vh-standings-mens-card')}
+            ${renderStandingsTableCard("Women's Division", true, womensTeams, 'vh-standings-womens-card')}
           </div>
           </section>
         </div>

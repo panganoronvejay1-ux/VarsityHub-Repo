@@ -898,54 +898,75 @@
               `;
         })()}
 
-            <!-- 6b. DEDICATED CONFERENCE STANDINGS TABLE (In-Portal, No Logout) -->
-            <section class="vh-ap-card vh-ap-reveal" style="--vh-delay:260ms;" data-ap-section="standings" id="vh-ap-standings-section">
-              <div class="vh-ap-card-head">
-                <h2 class="vh-ap-card-title">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14532D" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                  <span>Conference Standings — ${window.VH.utils.escapeHTML(category.name)}</span>
-                </h2>
-                <span class="vh-pill-tag" style="background:#F0FDF4; color:#14532D;">${teams.length} TEAMS</span>
-              </div>
-              ${teams.length === 0 ? `
-                <div style="padding:24px; text-align:center; font-size:12px; color:#64748B; background:#F8FAFC; border:1px dashed #CBD5E1;">
-                  No league standings recorded yet for this discipline.
+            <!-- 6b. DEDICATED CONFERENCE STANDINGS TABLES (Men's & Women's Divisions) -->
+            ${(() => {
+              const allStandingsGames = window.VH.records.games.list();
+              const customDivTeams = (window.VH.records.teams && typeof window.VH.records.teams.list === 'function')
+                ? window.VH.records.teams.list(t => t.categoryId === athlete.categoryId)
+                : [];
+              const divStandings = (window.VH.services.standings && typeof window.VH.services.standings.calculateByDivision === 'function')
+                ? window.VH.services.standings.calculateByDivision(allStandingsGames, athlete.categoryId, category.teamName, standingsRecord && standingsRecord.overrides, customDivTeams)
+                : { mens: [], womens: [] };
+              const renderAthDivTable = (divLabel, divRows) => `
+                <div style="margin-top:14px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                    <span style="font-size:12px; font-weight:800; color:#0F172A;">${window.VH.utils.escapeHTML(category.name)} — ${divLabel}</span>
+                    <span class="vh-pill-tag" style="background:#F0FDF4; color:#14532D;">${divRows.length} TEAMS</span>
+                  </div>
+                  ${divRows.length === 0 ? `
+                    <div style="padding:20px; text-align:center; font-size:12px; color:#64748B; background:#F8FAFC; border:1px dashed #CBD5E1;">
+                      No record yet for ${window.VH.utils.escapeHTML(category.name)} (${divLabel}).
+                    </div>
+                  ` : `
+                    <div style="overflow-x:auto; border:1px solid #E2E8F0;">
+                      <table class="w-full text-left border-collapse" style="font-size:13px;">
+                        <thead>
+                          <tr style="background:#F8FAFC; border-bottom:1px solid #E2E8F0; font-size:11px; font-weight:700; text-transform:uppercase; color:#64748B;">
+                            <th style="padding:10px 12px;">Rank</th>
+                            <th style="padding:10px 12px;">Team</th>
+                            <th style="padding:10px 10px; text-align:center;">P</th>
+                            <th style="padding:10px 10px; text-align:center;">W</th>
+                            <th style="padding:10px 10px; text-align:center;">L</th>
+                            <th style="padding:10px 10px; text-align:center;">PTS</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${divRows.map((t, idx) => `
+                            <tr style="border-bottom:1px solid #F1F5F9; ${t.isHomeTeam ? 'background:#F0FDF4; font-weight:700;' : ''}">
+                              <td style="padding:10px 12px; color:#14532D; font-weight:800;">#${t.rank || idx + 1}</td>
+                              <td style="padding:10px 12px;">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                  <span style="display:inline-flex; background:#16211B; padding:2px; border-radius:3px;">${window.VH.utils.getTeamBadge(t.team, 24)}</span>
+                                  <span style="color:#0F172A;">${window.VH.utils.escapeHTML(t.team)}</span>
+                                  ${t.isHomeTeam ? '<span style="font-size:10px; padding:1px 6px; background:#14532D; color:#FFFFFF; border-radius:3px;">YOUR TEAM</span>' : ''}
+                                </div>
+                              </td>
+                              <td style="padding:10px 10px; text-align:center;">${t.played ?? 0}</td>
+                              <td style="padding:10px 10px; text-align:center; color:#15803D;">${t.won ?? 0}</td>
+                              <td style="padding:10px 10px; text-align:center; color:#B91C1C;">${t.lost ?? 0}</td>
+                              <td style="padding:10px 10px; text-align:center; font-weight:800; color:#0F172A;">${t.pts ?? 0}</td>
+                            </tr>
+                          `).join('')}
+                        </tbody>
+                      </table>
+                    </div>
+                  `}
                 </div>
-              ` : `
-                <div style="overflow-x:auto; border:1px solid #E2E8F0;">
-                  <table class="w-full text-left border-collapse" style="font-size:13px;">
-                    <thead>
-                      <tr style="background:#F8FAFC; border-bottom:1px solid #E2E8F0; font-size:11px; font-weight:700; text-transform:uppercase; color:#64748B;">
-                        <th style="padding:10px 12px;">Rank</th>
-                        <th style="padding:10px 12px;">Team</th>
-                        <th style="padding:10px 10px; text-align:center;">P</th>
-                        <th style="padding:10px 10px; text-align:center;">W</th>
-                        <th style="padding:10px 10px; text-align:center;">L</th>
-                        <th style="padding:10px 10px; text-align:center;">PTS</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${teams.map((t, idx) => `
-                        <tr style="border-bottom:1px solid #F1F5F9; ${t.isHomeTeam ? 'background:#F0FDF4; font-weight:700;' : ''}">
-                          <td style="padding:10px 12px; color:#14532D; font-weight:800;">#${t.rank || idx + 1}</td>
-                          <td style="padding:10px 12px;">
-                            <div style="display:flex; align-items:center; gap:8px;">
-                              <span style="display:inline-flex; background:#16211B; padding:2px; border-radius:3px;">${window.VH.utils.getTeamBadge(t.team, 24)}</span>
-                              <span style="color:#0F172A;">${window.VH.utils.escapeHTML(t.team)}</span>
-                              ${t.isHomeTeam ? '<span style="font-size:10px; padding:1px 6px; background:#14532D; color:#FFFFFF; border-radius:3px;">YOUR TEAM</span>' : ''}
-                            </div>
-                          </td>
-                          <td style="padding:10px 10px; text-align:center;">${t.played ?? 0}</td>
-                          <td style="padding:10px 10px; text-align:center; color:#15803D;">${t.won ?? 0}</td>
-                          <td style="padding:10px 10px; text-align:center; color:#B91C1C;">${t.lost ?? 0}</td>
-                          <td style="padding:10px 10px; text-align:center; font-weight:800; color:#0F172A;">${t.pts ?? 0}</td>
-                        </tr>
-                      `).join('')}
-                    </tbody>
-                  </table>
-                </div>
-              `}
-            </section>
+              `;
+              return `
+                <section class="vh-ap-card vh-ap-reveal" style="--vh-delay:260ms;" data-ap-section="standings" id="vh-ap-standings-section">
+                  <div class="vh-ap-card-head">
+                    <h2 class="vh-ap-card-title">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14532D" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                      <span>Conference Standings — ${window.VH.utils.escapeHTML(category.name)}</span>
+                    </h2>
+                    <span class="vh-pill-tag" style="background:#F0FDF4; color:#14532D;">MEN'S &amp; WOMEN'S</span>
+                  </div>
+                  ${renderAthDivTable("Men's Division", divStandings.mens)}
+                  ${renderAthDivTable("Women's Division", divStandings.womens)}
+                </section>
+              `;
+            })()}
 
             <!-- 7. STUDENT MAILBOX (Admin Clearance Responses) -->
             <section class="vh-ap-card vh-ap-reveal" style="--vh-delay:280ms;" data-ap-section="mailbox" id="vh-ap-mailbox-section">

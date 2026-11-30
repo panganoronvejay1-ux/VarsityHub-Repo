@@ -10,17 +10,39 @@
 
   window.VH.services.standings = {
     /**
+     * Normalizes raw division strings to "Men's" or "Women's"
+     * @param {string} val
+     * @returns {string}
+     */
+    normalizeDivision: function(val) {
+      const s = String(val || '').trim();
+      if (!s) return '';
+      if (/women/i.test(s) && !/\bmen/i.test(s)) return "Women's";
+      if (/\bmen/i.test(s) && !/women/i.test(s)) return "Men's";
+      return '';
+    },
+
+    /**
      * Auto-calculates team standings strictly from completed game records
      * @param {Array<Object>} games - Array of game records
      * @param {string} categoryId - Sports Category ID
      * @param {string} [homeTeamName] - Name of host university team (e.g. Apex Titans)
+     * @param {string} [divisionFilter] - Optional "Men's" or "Women's" filter
      * @returns {Array<Object>} Ranked standings list
      */
-    calculateFromGames: function(games, categoryId, homeTeamName) {
+    calculateFromGames: function(games, categoryId, homeTeamName, divisionFilter) {
       const defaultHome = homeTeamName || 'Apex State';
+      const self = this;
+      const targetDiv = divisionFilter ? self.normalizeDivision(divisionFilter) : '';
       const categoryGames = (games || []).filter(function(g) {
-        return g.categoryId === categoryId && g.status === 'Completed';
+        if (g.categoryId !== categoryId || g.status !== 'Completed') return false;
+        if (!targetDiv) return true;
+        return self.normalizeDivision(g.division || g.divisionId) === targetDiv;
       });
+
+      if (targetDiv && categoryGames.length === 0) {
+        return [];
+      }
 
       const teamMap = {};
 
@@ -30,6 +52,7 @@
         if (!teamMap[key]) {
           teamMap[key] = {
             team: key,
+            division: targetDiv || undefined,
             played: 0,
             won: 0,
             lost: 0,
@@ -44,8 +67,10 @@
         return teamMap[key];
       }
 
-      // Always ensure the home team is represented
-      getTeam(defaultHome);
+      // Always ensure the home team is represented when calculating overall or active division games
+      if (!targetDiv) {
+        getTeam(defaultHome);
+      }
 
       // Process each completed game
       categoryGames.forEach(function(g) {
@@ -144,6 +169,69 @@
       });
 
       return merged;
+    },
+
+    /**
+     * Computes separate ranked standings tables for Men's Division and Women's Division
+     * across any sports category, preserving explicit empty lists when a division has no record.
+     * @param {Array<Object>} games
+     * @param {string} categoryId
+     * @param {string} [homeTeamName]
+     * @param {Object} [overrides]
+     * @param {Array<Object>} [customTeams]
+     * @returns {{ mens: Array<Object>, womens: Array<Object>, "Men's": Array<Object>, "Women's": Array<Object> }}
+     */
+    calculateByDivision: function(games, categoryId, homeTeamName, overrides, customTeams) {
+      const self = this;
+      const divisions = ["Men's", "Women's"];
+      const out = {};
+
+      divisions.forEach(function(divName) {
+        const list = self.calculateFromGames(games, categoryId, homeTeamName, divName);
+        if (Array.isArray(customTeams)) {
+          customTeams.forEach(function(rt) {
+            if (!rt || !rt.name) return;
+            const rtDiv = self.normalizeDivision(rt.division || rt.genderDivision || rt.gender);
+            if (rtDiv !== divName) return;
+            const exists = list.some(function(ct) {
+              return String(ct.team || '').toLowerCase() === String(rt.name || '').toLowerCase();
+            });
+            if (!exists) {
+              const pf = Number(rt.pointsFor) || 0;
+              const pa = Number(rt.pointsAgainst) || 0;
+              list.push({
+                team: rt.name,
+                division: divName,
+                played: Number(rt.played) || 0,
+                won: Number(rt.won) || 0,
+                lost: Number(rt.lost) || 0,
+                drawn: Number(rt.drawn) || 0,
+                pointsFor: pf,
+                pointsAgainst: pa,
+                diff: pf - pa,
+                pts: Number(rt.pts) || 0,
+                isHomeTeam: Boolean(rt.isHomeTeam)
+              });
+            }
+          });
+        }
+
+        const divOverrides = (overrides && typeof overrides === 'object')
+          ? (overrides[divName] || overrides)
+          : null;
+        out[divName] = self.applyOverrides(list, divOverrides).map(function(row, idx) {
+          row.division = divName;
+          row.rank = row.rank || (idx + 1);
+          return row;
+        });
+      });
+
+      return {
+        mens: out["Men's"] || [],
+        womens: out["Women's"] || [],
+        "Men's": out["Men's"] || [],
+        "Women's": out["Women's"] || []
+      };
     }
   };
 

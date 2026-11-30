@@ -11191,3 +11191,71 @@ body {
     padding: 22px 18px;
   }
 }
+
+/* ==================================================
+   39. Division Standings Cards (Men's & Women's Tables)
+   ================================================== */
+#viewer-main-mount .vh-standings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+#viewer-main-mount .vh-standings-card {
+  position: relative;
+  z-index: 2;
+  background: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 16px;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+#viewer-main-mount .vh-standings-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #E4E4E7;
+}
+
+#viewer-main-mount .vh-standings-div-pill {
+  display: inline-flex;
+  align-items: center;
+  background: #D4F9E0;
+  color: #000000;
+  border-radius: 9999px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.72px;
+  text-transform: uppercase;
+  font-feature-settings: "ss03" 1;
+}
+
+#viewer-main-mount .vh-standings-div-pill.is-women {
+  background: #C1FBD4;
+}
+
+#viewer-main-mount .vh-standings-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: #52525B;
+  background: #FBFBF5;
+  border: 1px dashed #D4D4D8;
+  border-radius: 12px;
+}
+
+@media (max-width: 640px) {
+  #viewer-main-mount .vh-standings-card {
+    padding: 20px 16px;
+    border-radius: 14px;
+  }
+}
