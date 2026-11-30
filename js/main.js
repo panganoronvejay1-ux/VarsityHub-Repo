@@ -919,6 +919,14 @@
                     <span>Report a Bug</span>
                     ${window.VH.utils.arrowIcon('right')}
                   </button>
+                  <a
+                    href="#privacy"
+                    id="btn-band5-privacy"
+                    class="vh-shop-hero-cta vh-shop-hero-cta--ghost"
+                  >
+                    <span>Privacy Policy</span>
+                    ${window.VH.utils.arrowIcon('right')}
+                  </a>
                 </div>
               </div>
             </div>

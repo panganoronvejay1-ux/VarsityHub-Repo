@@ -2748,7 +2748,7 @@
           '<div class="vh-oc-ring vh-oc-ring--1" aria-hidden="true"></div>' +
           '<div class="vh-oc-ring vh-oc-ring--2" aria-hidden="true"></div>' +
           '<div class="vh-oc-ripple" data-oc-ripple aria-hidden="true"></div>' +
-          '<div class="vh-oc-center-mark" aria-hidden="true">APEX</div>' +
+          '<div class="vh-oc-center-mark" aria-hidden="true"><img src="assets/apex-official-logo.jpg" alt="" class="vh-official-logo-img"></div>' +
           '<div class="vh-oc-spark" data-oc-spark aria-hidden="true"></div>' +
           nodes.map(function(n, idx) {
             if (n.type === 'member') {

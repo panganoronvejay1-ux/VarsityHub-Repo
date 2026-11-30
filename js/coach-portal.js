@@ -185,13 +185,7 @@
                 <div class="vh-sidebar-header">
                   <div class="vh-brand-row">
                     <div class="vh-logo-pinwheel" title="VarsityHub Coach Portal" onclick="window.VH.coachPortal.switchModule('schedules')">
-                      <svg viewBox="0 0 36 36" fill="none" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M18 4C18 4 18 18 18 18C18 18 4 18 4 11C4 7.13401 7.13401 4 11 4C13.4 4 15.6 5.2 18 4Z" fill="#1E2E26"/>
-                        <path d="M32 18C32 18 18 18 18 18C18 18 18 4 25 4C28.866 4 32 7.13401 32 11C32 13.4 30.8 15.6 32 18Z" fill="#52C872"/>
-                        <path d="M18 32C18 32 18 18 18 18C18 18 32 18 32 25C32 28.866 28.866 32 25 32C22.6 32 20.4 30.8 18 32Z" fill="#1E2E26"/>
-                        <path d="M4 18C4 18 18 18 18 18C18 18 18 32 11 32C7.13401 32 4 28.866 4 25C4 22.6 5.2 20.4 4 18Z" fill="#52C872"/>
-                        <circle cx="18" cy="18" r="3.5" fill="#FFFFFF"/>
-                      </svg>
+                      <img src="${portalHome.startsWith('..') ? '../' : ''}assets/apex-official-logo.jpg" alt="Apex State University Athletics Official Logo" class="vh-official-logo-img">
                     </div>
                     <div class="vh-brand-text">
                       <span class="font-bold text-base text-vh-dark leading-tight">VarsityHub</span>

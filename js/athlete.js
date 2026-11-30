@@ -117,7 +117,7 @@
                 <img src="${assetPrefix}assets/featured-stadium-bg.jpg" alt="" aria-hidden="true" class="vh-ap-cover-img" style="opacity:0.32;" onerror="this.style.display='none'">
                 <div class="vh-ap-login-brand">
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-                    <div class="vh-ap-login-logo" style="margin-bottom:0;">APEX</div>
+                    <div class="vh-ap-login-logo" style="margin-bottom:0;"><img src="${assetPrefix}assets/apex-official-logo.jpg" alt="Apex State University Athletics Official Logo" class="vh-official-logo-img"></div>
                     <span class="vh-pill-tag" style="background:rgba(212,249,224,0.14); color:#C1FBD4; border-color:rgba(193,251,212,0.3);">STUDENT-ATHLETE PORTAL</span>
                   </div>
                   <h1 class="vh-ap-login-title" data-vh-blur-reveal data-vh-blur="13">Athlete Sign In</h1>
@@ -375,7 +375,7 @@
             <!-- 0. INTEGRATED OBSIDIAN PORTAL BAR (Matching Viewer Portal Top Header) -->
             <div class="vh-ap-topbar vh-ap-reveal" style="--vh-delay:0ms;">
               <div style="display:flex; align-items:center; gap:10px;">
-                <div class="vh-ap-brand-mark">APEX</div>
+                <div class="vh-ap-brand-mark"><img src="${assetPrefix}assets/apex-official-logo.jpg" alt="Apex State University Athletics Official Logo" class="vh-official-logo-img"></div>
                 <div>
                   <div style="font-size:13px; font-weight:600; color:#FFFFFF; line-height:1.2;">Apex State • Student-Athlete Portal</div>
                   <div style="font-size:10.5px; color:#C1FBD4; letter-spacing:0.06em; text-transform:uppercase;">${window.VH.utils.escapeHTML(siteInfo.season || '2026–2027 SEASON')}</div>

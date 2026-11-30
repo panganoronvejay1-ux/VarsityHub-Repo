@@ -2,7 +2,7 @@
  * VarsityHub - Shared Utilities (utils.js)
  * Clean, stateless helper functions attached to window.VH.utils
  */
-(function(window) {
+(function (window) {
   'use strict';
 
   window.VH = window.VH || {};
@@ -13,7 +13,7 @@
      * @param {*} input 
      * @returns {string}
      */
-    escapeHTML: function(input) {
+    escapeHTML: function (input) {
       if (input === null || input === undefined) return '';
       return String(input)
         .replace(/&/g, '&amp;')
@@ -28,7 +28,7 @@
      * @param {string} dir - 'right' | 'left'
      * @returns {string}
      */
-    chevronSvg: function(dir) {
+    chevronSvg: function (dir) {
       const pts = dir === 'left' ? '14.5 7 9.5 12 14.5 17' : '9.5 7 14.5 12 9.5 17';
       return '<svg class="vh-btn-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="' + pts + '"/></svg>';
     },
@@ -38,7 +38,7 @@
      * @param {string} dir - 'right' | 'left'
      * @returns {string}
      */
-    arrowIcon: function(dir) {
+    arrowIcon: function (dir) {
       return '<span class="vh-btn-arrow-badge" aria-hidden="true">' + this.chevronSvg(dir) + '</span>';
     },
 
@@ -47,7 +47,7 @@
      * @param {string} prefix 
      * @returns {string}
      */
-    generateId: function(prefix) {
+    generateId: function (prefix) {
       const p = prefix ? String(prefix).trim() + '_' : 'id_';
       const timestamp = Date.now().toString(36);
       const randomPart = Math.random().toString(36).substring(2, 8);
@@ -59,7 +59,7 @@
      * @param {*} obj 
      * @returns {*}
      */
-    deepClone: function(obj) {
+    deepClone: function (obj) {
       if (obj === null || typeof obj !== 'object') return obj;
       try {
         return JSON.parse(JSON.stringify(obj));
@@ -75,7 +75,7 @@
      * @param {string} style - 'short' | 'medium' | 'long' | 'relative'
      * @returns {string}
      */
-    formatDate: function(dateInput, style) {
+    formatDate: function (dateInput, style) {
       if (!dateInput) return '—';
       const d = new Date(dateInput);
       if (isNaN(d.getTime())) return String(dateInput);
@@ -108,7 +108,7 @@
      * @param {string} timeStr 
      * @returns {string}
      */
-    formatTime: function(timeStr) {
+    formatTime: function (timeStr) {
       if (!timeStr) return '—';
       const parts = String(timeStr).split(':');
       if (parts.length < 2) return timeStr;
@@ -128,7 +128,7 @@
      * @param {string} dobString 
      * @returns {number|null}
      */
-    calculateAge: function(dobString) {
+    calculateAge: function (dobString) {
       if (!dobString) return null;
       const dob = new Date(dobString);
       if (isNaN(dob.getTime())) return null;
@@ -147,7 +147,7 @@
      * @param {string} dateStr 
      * @returns {boolean}
      */
-    isDateValid: function(dateStr) {
+    isDateValid: function (dateStr) {
       if (!dateStr) return false;
       const d = new Date(dateStr);
       return !isNaN(d.getTime());
@@ -158,7 +158,7 @@
      * @param {string} text 
      * @returns {string}
      */
-    slugify: function(text) {
+    slugify: function (text) {
       if (!text) return '';
       return String(text)
         .toLowerCase()
@@ -174,13 +174,13 @@
      * @param {number} waitMs 
      * @returns {Function}
      */
-    debounce: function(func, waitMs) {
+    debounce: function (func, waitMs) {
       let timeout;
-      return function() {
+      return function () {
         const context = this;
         const args = arguments;
         clearTimeout(timeout);
-        timeout = setTimeout(function() {
+        timeout = setTimeout(function () {
           func.apply(context, args);
         }, waitMs || 250);
       };
@@ -191,7 +191,7 @@
      * @param {Object} obj 
      * @returns {Object}
      */
-    sanitizeObject: function(obj) {
+    sanitizeObject: function (obj) {
       if (!obj || typeof obj !== 'object') return obj;
       const cleaned = Array.isArray(obj) ? [] : {};
       for (const k in obj) {
@@ -215,7 +215,7 @@
      * @param {number} [size=68]
      * @returns {string} HTML SVG string
      */
-    getTeamBadge: function(teamName, size) {
+    getTeamBadge: function (teamName, size) {
       size = size || 68;
       const name = String(teamName || '').toLowerCase();
 
@@ -230,23 +230,11 @@
           `;
         }
       }
-      
+
       if (name.includes('apex') || name.includes('titan') || name.includes('spiker') || name.includes('striker') || name.includes('harrier') || name.includes('wave')) {
-        // Exact match to Apex Titans logo in reference mockup (Faceted 3D 'A' + Mint Dot)
-        return `<div class="vh-team-badge" style="width:${size}px; height:${size}px;" title="${this.escapeHTML(teamName)}">
-          <svg viewBox="0 0 68 68" width="${size}" height="${size}" fill="none">
-            <rect width="68" height="68" rx="20" fill="url(#apex-grad)" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
-            <defs>
-              <linearGradient id="apex-grad" x1="0" y1="0" x2="68" y2="68" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#233E31"/>
-                <stop offset="1" stop-color="#0E1B15"/>
-              </linearGradient>
-            </defs>
-            <path d="M34 16L46 47H39.5L37.2 40.5H30.8L28.5 47H22L34 16Z" fill="#FFFFFF"/>
-            <path d="M34 16L46 47H39.5L34 26V16Z" fill="#CBD5E1"/>
-            <polygon points="32.5,35 35.5,35 34,29" fill="#16211B"/>
-            <circle cx="34" cy="51" r="2.8" fill="#4ADE80"/>
-          </svg>
+        const assetPrefix = (typeof window.location !== 'undefined' && window.location.pathname && window.location.pathname.includes('/pages/')) ? '../' : '';
+        return `<div class="vh-team-badge" style="width:${size}px; height:${size}px; border-radius:9999px; overflow:hidden; background:#000000; border:1.5px solid rgba(193,251,212,0.4); box-sizing:border-box;" title="${this.escapeHTML(teamName)}">
+          <img src="${assetPrefix}assets/apex-official-logo.jpg" alt="${this.escapeHTML(teamName)}" class="vh-official-logo-img">
         </div>`;
       } else if (name.includes('summit') || name.includes('timber')) {
         // Exact match to Summit Timberwolves logo in reference mockup (Geometric Mountain Delta 'Δ')
@@ -328,23 +316,23 @@
      * @param {string} timeStr 
      * @returns {string} e.g. "2d 06h:09m" or "11:13:23"
      */
-    formatMatchCountdown: function(dateStr, timeStr) {
+    formatMatchCountdown: function (dateStr, timeStr) {
       if (!dateStr) return 'TBD';
       try {
         const timePart = timeStr ? (timeStr.length === 5 ? timeStr + ':00' : timeStr) : '19:00:00';
         const target = new Date(dateStr + 'T' + timePart).getTime();
         const diff = target - Date.now();
-        
+
         if (diff <= 0) {
           return timeStr ? this.formatTime(timeStr) : 'Live';
         }
-        
+
         const totalSec = Math.floor(diff / 1000);
         const days = Math.floor(totalSec / 86400);
         const hours = Math.floor((totalSec % 86400) / 3600);
         const minutes = Math.floor((totalSec % 3600) / 60);
         const seconds = totalSec % 60;
-        
+
         if (days > 0) {
           return `${days}d ${String(hours).padStart(2, '0')}h:${String(minutes).padStart(2, '0')}m`;
         }
@@ -366,7 +354,7 @@
       const awayTeam = game.awayTeam || game.opponent || 'Opponent';
       const isCompleted = game.status === 'Completed';
       const isLive = game.status === 'Live';
-      
+
       const categories = (window.VH.records && window.VH.records.categories) ? window.VH.records.categories.list() : [];
       const cat = categories.find(c => c.id === game.categoryId) || { name: game.categoryId || 'Intercollegiate' };
 
@@ -500,8 +488,8 @@
      * @param {string} [type='info'] - 'success' | 'error' | 'warning' | 'info'
      * @param {number} [duration=4000]
      */
-    show: function(options, type, duration) {
-      if (typeof document === 'undefined') return { dismiss: function() {} };
+    show: function (options, type, duration) {
+      if (typeof document === 'undefined') return { dismiss: function () { } };
       let title = '';
       let message = '';
       let dur = typeof duration === 'number' ? duration : 4000;
@@ -510,12 +498,12 @@
       if (typeof options === 'string') {
         message = options;
         title = toastType === 'success' ? 'Success!' :
-                toastType === 'error' ? 'Error!' :
-                toastType === 'warning' ? 'Warning!' : 'Heads up!';
+          toastType === 'error' ? 'Error!' :
+            toastType === 'warning' ? 'Warning!' : 'Heads up!';
       } else if (options && typeof options === 'object') {
         title = options.title || (toastType === 'success' ? 'Success!' :
-                toastType === 'error' ? 'Error!' :
-                toastType === 'warning' ? 'Warning!' : 'Heads up!');
+          toastType === 'error' ? 'Error!' :
+            toastType === 'warning' ? 'Warning!' : 'Heads up!');
         message = options.message || '';
         toastType = options.type || toastType;
         if (typeof options.duration === 'number') dur = options.duration;
@@ -593,22 +581,22 @@
       return { dismiss: dismiss };
     },
 
-    success: function(titleOrMsg, message, duration) {
+    success: function (titleOrMsg, message, duration) {
       if (arguments.length === 1) return this.show({ title: 'Success!', message: titleOrMsg }, 'success', duration);
       return this.show({ title: titleOrMsg, message: message }, 'success', duration);
     },
 
-    error: function(titleOrMsg, message, duration) {
+    error: function (titleOrMsg, message, duration) {
       if (arguments.length === 1) return this.show({ title: 'Error!', message: titleOrMsg }, 'error', duration);
       return this.show({ title: titleOrMsg, message: message }, 'error', duration);
     },
 
-    warning: function(titleOrMsg, message, duration) {
+    warning: function (titleOrMsg, message, duration) {
       if (arguments.length === 1) return this.show({ title: 'Warning!', message: titleOrMsg }, 'warning', duration);
       return this.show({ title: titleOrMsg, message: message }, 'warning', duration);
     },
 
-    info: function(titleOrMsg, message, duration) {
+    info: function (titleOrMsg, message, duration) {
       if (arguments.length === 1) return this.show({ title: 'Heads up!', message: titleOrMsg }, 'info', duration);
       return this.show({ title: titleOrMsg, message: message }, 'info', duration);
     }
@@ -641,7 +629,7 @@
     /**
      * Closes all active dialog modals
      */
-    closeAll: function() {
+    closeAll: function () {
       if (typeof document === 'undefined') return;
       const backdrops = document.querySelectorAll('.vh-dialog-backdrop');
       if (backdrops && backdrops.length) {
@@ -655,7 +643,7 @@
     /**
      * 1. Exception Modal ("Something went wrong!")
      */
-    error: function(options) {
+    error: function (options) {
       if (typeof document === 'undefined') return Promise.resolve('error');
       const opts = typeof options === 'string' ? { message: options } : (options || {});
       const title = opts.title || 'Something went wrong!';
@@ -720,7 +708,7 @@
     /**
      * 2. Confirmation Modal ("Are you sure?")
      */
-    confirm: function(options) {
+    confirm: function (options) {
       if (typeof document === 'undefined') return Promise.resolve(false);
       const opts = typeof options === 'string' ? { message: options } : (options || {});
       const title = opts.title || 'Are you sure?';
@@ -785,7 +773,7 @@
     /**
      * 3. Network Exception Modal ("No Internet Connection")
      */
-    offline: function(options) {
+    offline: function (options) {
       if (typeof document === 'undefined') return;
       const opts = options || {};
       const title = opts.title || 'No Internet Connection';
@@ -850,7 +838,7 @@
       const btnClose = backdrop.querySelector('#vh-dialog-close-btn');
 
       if (btnRetry && btnRetry.addEventListener) {
-        btnRetry.addEventListener('click', function() {
+        btnRetry.addEventListener('click', function () {
           if (typeof opts.onRetry === 'function') {
             opts.onRetry();
           } else if (typeof navigator !== 'undefined' && navigator.onLine) {
@@ -871,8 +859,8 @@
     /**
      * 4. Loading Spinner Modal ("Loading... Please wait a moment.")
      */
-    loading: function(options) {
-      if (typeof document === 'undefined') return { close: function() {}, update: function() {} };
+    loading: function (options) {
+      if (typeof document === 'undefined') return { close: function () { }, update: function () { } };
       const opts = typeof options === 'string' ? { title: options } : (options || {});
       const title = opts.title || 'Loading...';
       const message = opts.message || 'Please wait a moment.';
@@ -897,11 +885,11 @@
       document.body.appendChild(backdrop);
 
       return {
-        close: function() {
+        close: function () {
           if (backdrop && typeof backdrop.remove === 'function') backdrop.remove();
           else if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
         },
-        update: function(newTitle, newMsg) {
+        update: function (newTitle, newMsg) {
           const t = backdrop.querySelector('#vh-dialog-loading-title');
           const m = backdrop.querySelector('#vh-dialog-loading-msg');
           if (t && newTitle) t.textContent = newTitle;
@@ -913,8 +901,8 @@
     /**
      * 5. Inline/Floating Loading Progress Capsule ("(A) Loading game data...")
      */
-    progress: function(options) {
-      if (typeof document === 'undefined') return { close: function() {}, setProgress: function() {} };
+    progress: function (options) {
+      if (typeof document === 'undefined') return { close: function () { }, setProgress: function () { } };
       const opts = typeof options === 'string' ? { title: options } : (options || {});
       let title = opts.title || 'Loading game data...';
       let pct = typeof opts.percent === 'number' ? Math.min(100, Math.max(0, opts.percent)) : 35;
@@ -938,11 +926,11 @@
       document.body.appendChild(capsuleWrap);
 
       return {
-        close: function() {
+        close: function () {
           if (capsuleWrap && typeof capsuleWrap.remove === 'function') capsuleWrap.remove();
           else if (capsuleWrap && capsuleWrap.parentNode) capsuleWrap.parentNode.removeChild(capsuleWrap);
         },
-        setProgress: function(newPct, newTitle) {
+        setProgress: function (newPct, newTitle) {
           pct = Math.min(100, Math.max(0, newPct));
           const fill = capsuleWrap.querySelector('#vh-progress-fill');
           const lbl = capsuleWrap.querySelector('#vh-progress-label');
@@ -959,7 +947,7 @@
   // =========================================================================
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     // Unhandled JS Errors
-    window.addEventListener('error', function(event) {
+    window.addEventListener('error', function (event) {
       if (!event) return;
       const msg = event.message || (event.error && event.error.message);
       // Suppress benign cross-origin or test mocks
@@ -970,7 +958,7 @@
         window.VH.dialog.error({
           title: 'Something went wrong!',
           message: msg || "We couldn't complete your request. Please try again later.",
-          onRetry: function() {
+          onRetry: function () {
             if (typeof window.location.reload === 'function') window.location.reload();
           }
         });
@@ -978,7 +966,7 @@
     });
 
     // Unhandled Promise Rejections
-    window.addEventListener('unhandledrejection', function(event) {
+    window.addEventListener('unhandledrejection', function (event) {
       if (!event) return;
       const reasonMsg = event.reason && (event.reason.message || String(event.reason));
       console.error('[VarsityHub Unhandled Rejection]', event.reason);
@@ -986,7 +974,7 @@
         window.VH.dialog.error({
           title: 'Something went wrong!',
           message: reasonMsg || "We couldn't complete your request. Please try again later.",
-          onRetry: function() {
+          onRetry: function () {
             if (typeof window.location.reload === 'function') window.location.reload();
           }
         });
@@ -994,14 +982,14 @@
     });
 
     // Network Disconnect (Offline)
-    window.addEventListener('offline', function() {
+    window.addEventListener('offline', function () {
       if (window.VH && window.VH.dialog && typeof window.VH.dialog.offline === 'function') {
         window.VH.dialog.offline();
       }
     });
 
     // Network Restored (Online)
-    window.addEventListener('online', function() {
+    window.addEventListener('online', function () {
       const offlineModal = document.getElementById('vh-dialog-offline');
       if (offlineModal) {
         if (typeof offlineModal.remove === 'function') offlineModal.remove();
@@ -1012,5 +1000,5 @@
       }
     });
   }
-  
+
 })(window);

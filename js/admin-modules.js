@@ -5334,4 +5334,420 @@
     `;
   };
 
+  // =========================================================================
+  // MODULE 13: IMPORT CSV RECORD (Athletes, Games, Coaches, News -> Live Website)
+  // =========================================================================
+  function parseCsvText(csvText) {
+    const raw = String(csvText || '').replace(/^\uFEFF/, '');
+    const rows = [];
+    let currentRow = [];
+    let currentVal = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      const next = raw[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          currentVal += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          currentVal += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        currentRow.push(currentVal.trim());
+        currentVal = '';
+      } else if (ch === '\r' && next === '\n') {
+        currentRow.push(currentVal.trim());
+        if (currentRow.some(cell => cell !== '')) rows.push(currentRow);
+        currentRow = [];
+        currentVal = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        currentRow.push(currentVal.trim());
+        if (currentRow.some(cell => cell !== '')) rows.push(currentRow);
+        currentRow = [];
+        currentVal = '';
+      } else {
+        currentVal += ch;
+      }
+    }
+    if (currentVal.length > 0 || currentRow.length > 0) {
+      currentRow.push(currentVal.trim());
+      if (currentRow.some(cell => cell !== '')) rows.push(currentRow);
+    }
+
+    if (rows.length < 2) {
+      return { headers: rows[0] || [], objects: [] };
+    }
+
+    const headers = rows[0].map(h => String(h || '').trim());
+    const objects = [];
+    for (let r = 1; r < rows.length; r++) {
+      const rowArr = rows[r];
+      const obj = {};
+      headers.forEach((hdr, idx) => {
+        const normKey = hdr.toLowerCase().replace(/[^a-z0-9]/g, '');
+        obj[normKey] = rowArr[idx] !== undefined ? rowArr[idx].trim() : '';
+      });
+      objects.push(obj);
+    }
+    return { headers: headers, objects: objects };
+  }
+
+  function resolveCsvCategoryId(rawCat) {
+    const categories = window.VH.records.categories.list();
+    const val = String(rawCat || '').trim();
+    if (!val) return categories[0] ? categories[0].id : 'cat_basketball';
+    const byId = categories.find(c => c.id.toLowerCase() === val.toLowerCase());
+    if (byId) return byId.id;
+    const byName = categories.find(c => c.name.toLowerCase() === val.toLowerCase() || String(c.code || '').toLowerCase() === val.toLowerCase());
+    if (byName) return byName.id;
+    const partial = categories.find(c => c.name.toLowerCase().includes(val.toLowerCase()) || val.toLowerCase().includes(c.name.toLowerCase()));
+    if (partial) return partial.id;
+    return categories[0] ? categories[0].id : 'cat_basketball';
+  }
+
+  function normalizeCsvDivision(rawDiv) {
+    const s = String(rawDiv || '').trim();
+    if (/women|female/i.test(s) && !/\bmen/i.test(s)) return "Women's";
+    return "Men's";
+  }
+
+  function importCsvRecords(recordType, csvText) {
+    const parsed = parseCsvText(csvText);
+    const items = parsed.objects || [];
+    if (items.length === 0) {
+      return { ok: false, imported: 0, skipped: 0, error: 'CSV must include a header row and at least one data row.' };
+    }
+
+    const pick = (row, keys, fallback) => {
+      for (let i = 0; i < keys.length; i++) {
+        if (row[keys[i]] !== undefined && row[keys[i]] !== '') return row[keys[i]];
+      }
+      return fallback !== undefined ? fallback : '';
+    };
+
+    let imported = 0;
+    let skipped = 0;
+    const updatedGameCategories = new Set();
+
+    items.forEach(row => {
+      if (recordType === 'athletes') {
+        let firstName = pick(row, ['firstname', 'first']);
+        let lastName = pick(row, ['lastname', 'last']);
+        const fullName = pick(row, ['fullname', 'name', 'athlete']);
+        if ((!firstName || !lastName) && fullName) {
+          const parts = fullName.trim().split(/\s+/);
+          firstName = firstName || parts[0] || '';
+          lastName = lastName || parts.slice(1).join(' ') || 'Athlete';
+        }
+        if (!firstName) { skipped++; return; }
+
+        const catId = resolveCsvCategoryId(pick(row, ['categoryid', 'category', 'sport', 'discipline']));
+        const division = normalizeCsvDivision(pick(row, ['division', 'divisionid', 'gender', 'teamdivision'], "Men's"));
+        const rawClr = pick(row, ['clearancestate', 'medicalclearancestatus', 'clearance'], 'Cleared');
+        const clearanceState = /pending/i.test(rawClr) ? 'Pending' : (/reject|fail/i.test(rawClr) ? 'Rejected' : (/incomplete/i.test(rawClr) ? 'Incomplete' : 'Cleared'));
+        const rawStatus = pick(row, ['status', 'rosterstatus'], 'Active');
+        const status = /injur/i.test(rawStatus) ? 'Injured' : (/suspend/i.test(rawStatus) ? 'Suspended' : (/inact/i.test(rawStatus) ? 'Inactive' : 'Active'));
+        const defaultExpiry = new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0];
+
+        window.VH.records.athletes.create({
+          firstName: firstName,
+          lastName: lastName,
+          categoryId: catId,
+          division: division,
+          gender: division === "Women's" ? 'Female' : 'Male',
+          jerseyNo: parseInt(pick(row, ['jerseyno', 'jersey', 'number'], '12'), 10) || 12,
+          position: pick(row, ['position', 'pos', 'role'], 'Varsity Player'),
+          yearLevel: pick(row, ['yearlevel', 'year', 'grade'], 'Junior'),
+          heightCm: parseFloat(pick(row, ['heightcm', 'height'], '176')) || 176,
+          weightKg: parseFloat(pick(row, ['weightkg', 'weight'], '68')) || 68,
+          dateOfBirth: pick(row, ['dateofbirth', 'dob', 'birthdate'], '2004-06-15'),
+          status: status,
+          clearanceState: clearanceState,
+          validUntil: pick(row, ['validuntil', 'clearancevaliduntil', 'expires'], defaultExpiry),
+          stats: {}
+        });
+        imported++;
+      } else if (recordType === 'games') {
+        const opponent = pick(row, ['opponent', 'awayteam', 'away', 'visitor']);
+        const homeTeam = pick(row, ['hometeam', 'home'], 'Apex State');
+        const dateVal = pick(row, ['date', 'matchdate', 'scheduledate']);
+        if (!opponent || !dateVal) { skipped++; return; }
+
+        const catId = resolveCsvCategoryId(pick(row, ['categoryid', 'category', 'sport', 'discipline']));
+        const division = normalizeCsvDivision(pick(row, ['division', 'divisionid', 'gender'], "Men's"));
+        const rawStat = pick(row, ['status', 'matchstatus'], 'Scheduled');
+        const status = /complet|final/i.test(rawStat) ? 'Completed' : (/live/i.test(rawStat) ? 'Live' : 'Scheduled');
+        const hs = pick(row, ['homescore', 'homepts']);
+        const as = pick(row, ['awayscore', 'awaypts']);
+
+        window.VH.records.games.create({
+          categoryId: catId,
+          division: division,
+          homeTeam: homeTeam,
+          awayTeam: opponent,
+          opponent: opponent,
+          status: status,
+          homeScore: hs !== '' ? (parseInt(hs, 10) || 0) : null,
+          awayScore: as !== '' ? (parseInt(as, 10) || 0) : null,
+          date: dateVal,
+          time: pick(row, ['time', 'starttime'], '18:00'),
+          venue: pick(row, ['venue', 'location', 'arena'], 'Apex Fieldhouse Arena')
+        });
+        if (status === 'Completed') updatedGameCategories.add(catId);
+        imported++;
+      } else if (recordType === 'coaches') {
+        const name = pick(row, ['name', 'fullname', 'coachname', 'coach']);
+        if (!name) { skipped++; return; }
+        const catId = resolveCsvCategoryId(pick(row, ['categoryid', 'category', 'sport', 'discipline']));
+        const division = normalizeCsvDivision(pick(row, ['division', 'divisionid', 'gender'], "Men's"));
+        window.VH.records.coaches.create({
+          name: name,
+          title: pick(row, ['title', 'role', 'position'], 'Head Coach'),
+          categoryId: catId,
+          division: division,
+          email: pick(row, ['email', 'mail'], name.toLowerCase().replace(/[^a-z0-9]+/g, '.') + '@apex.edu'),
+          office: pick(row, ['office', 'room', 'location'], 'Athletics Complex'),
+          experienceYears: parseInt(pick(row, ['experienceyears', 'experience', 'years'], '5'), 10) || 5
+        });
+        imported++;
+      } else if (recordType === 'news') {
+        const title = pick(row, ['title', 'headline', 'subject']);
+        const body = pick(row, ['content', 'summary', 'body', 'description'], title);
+        if (!title) { skipped++; return; }
+        const featRaw = pick(row, ['featured', 'isfeatured'], 'false');
+        window.VH.records.news.create({
+          title: title,
+          category: pick(row, ['category', 'sport', 'tag'], 'Administration'),
+          summary: body,
+          content: body,
+          date: pick(row, ['date', 'publishedat'], new Date().toISOString().split('T')[0]),
+          featured: /^(true|1|yes)$/i.test(featRaw)
+        });
+        imported++;
+      }
+    });
+
+    updatedGameCategories.forEach(catId => {
+      recalculateCategoryStandings(catId);
+    });
+
+    if (imported > 0 && window.VH.rbac && typeof window.VH.rbac.logAudit === 'function') {
+      const user = (window.VH.auth && window.VH.auth.getUser()) || { userId: 'admin', fullName: 'Administrator', role: 'admin' };
+      window.VH.rbac.logAudit('csv_import', recordType, `batch_${Date.now()}`, null, { imported: imported, skipped: skipped }, user);
+    }
+
+    return { ok: imported > 0, imported: imported, skipped: skipped, recordType: recordType };
+  }
+
+  window.VH.adminModules.parseCsv = parseCsvText;
+  window.VH.adminModules.importCsvRecords = importCsvRecords;
+
+  const CSV_SAMPLES = {
+    athletes: 'firstName,lastName,category,division,jerseyNo,position,yearLevel,heightCm,weightKg,clearanceState,status\nJordan,Reyes,Basketball,Men\'s,23,Point Guard,Junior,184,78,Cleared,Active\nMia,Santos,Volleyball,Women\'s,8,Setter,Sophomore,172,62,Cleared,Active',
+    games: 'category,division,homeTeam,opponent,status,homeScore,awayScore,date,time,venue\nBasketball,Women\'s,Apex Titans,Metro Owls,Completed,74,66,2026-11-28,18:00,Apex Fieldhouse Arena\nSoccer,Women\'s,Apex Strikers,Valley United,Scheduled,,,2026-12-10,16:00,University Stadium',
+    coaches: 'name,title,category,division,email,office,experienceYears\nCoach Rafael Lim,Assistant Coach,Basketball,Men\'s,r.lim@apex.edu,Athletics Center Rm 208,6',
+    news: 'title,category,summary,date,featured\nApex Women\'s Basketball Opens Conference Play,Basketball,Apex Women\'s Basketball opens the winter slate at Apex Fieldhouse Arena.,2026-11-30,true'
+  };
+
+  window.VH.adminModules['import-csv'] = function(mount) {
+    let selectedType = 'athletes';
+    let lastCsvText = '';
+    let lastImportResult = null;
+
+    function renderCsvView() {
+      const parsed = lastCsvText ? parseCsvText(lastCsvText) : { headers: [], objects: [] };
+      const previewRows = parsed.objects.slice(0, 8);
+
+      mount.innerHTML = `
+        <div class="space-y-6">
+          <div class="vh-card bg-vh-card border border-vh-border rounded-bento p-8 shadow-none">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 mb-6 border-b border-vh-border-subtle">
+              <div>
+                <span class="vh-pill-tag mb-1">BULK DATA INGESTION</span>
+                <h2 class="text-2xl font-serif font-bold text-vh-dark">Import CSV Record</h2>
+                <p class="text-xs text-vh-muted mt-1">
+                  Upload a <code>.csv</code> file or paste CSV rows below. Imported athletes, game schedules, standings scores, coaches, and news automatically reflect across the live website.
+                </p>
+              </div>
+              <button type="button" id="btn-csv-sample" class="vh-pill-btn vh-pill-btn--outline text-xs">
+                Download Sample CSV Template ↓
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="space-y-4">
+                <div>
+                  <label for="csv-record-type" class="block text-xs font-bold uppercase tracking-wider text-vh-muted mb-1.5">1. Target Record Type *</label>
+                  <select id="csv-record-type" class="vh-select">
+                    <option value="athletes" ${selectedType === 'athletes' ? 'selected' : ''}>Student-Athletes (Public Rosters &amp; Athlete Portal)</option>
+                    <option value="games" ${selectedType === 'games' ? 'selected' : ''}>Game Schedules &amp; Scores (Schedules &amp; Division Standings)</option>
+                    <option value="coaches" ${selectedType === 'coaches' ? 'selected' : ''}>Coaching Staff (About Page &amp; Rosters)</option>
+                    <option value="news" ${selectedType === 'news' ? 'selected' : ''}>News &amp; Announcements (Landing Page &amp; News)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="csv-file-input" class="block text-xs font-bold uppercase tracking-wider text-vh-muted mb-1.5">2. Choose CSV File (.csv)</label>
+                  <input type="file" id="csv-file-input" accept=".csv,text/csv" class="vh-input text-xs" style="padding:10px;">
+                </div>
+
+                <div>
+                  <div class="flex justify-between items-center mb-1.5">
+                    <label for="csv-raw-textarea" class="block text-xs font-bold uppercase tracking-wider text-vh-muted">Or Paste CSV Data</label>
+                    <button type="button" id="btn-csv-load-sample" class="text-[11px] font-bold text-[#14532D] hover:underline" style="background:none; border:none; cursor:pointer;">Load Example Rows →</button>
+                  </div>
+                  <textarea id="csv-raw-textarea" class="vh-textarea font-mono text-xs" rows="7" placeholder="Paste CSV header and rows here...">${window.VH.utils.escapeHTML(lastCsvText)}</textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                  <button type="button" id="btn-csv-import-run" class="vh-pill-btn text-xs" ${parsed.objects.length === 0 ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>
+                    Import &amp; Publish to Website (${parsed.objects.length} ${parsed.objects.length === 1 ? 'Row' : 'Rows'}) →
+                  </button>
+                  <button type="button" id="btn-csv-clear" class="vh-pill-btn vh-pill-btn--outline text-xs">Clear</button>
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <div class="p-4 border border-vh-border bg-[#F8FAFC] text-xs space-y-2">
+                  <div class="font-bold text-vh-dark uppercase tracking-wider">Expected Columns (${window.VH.utils.escapeHTML(selectedType)})</div>
+                  <div class="font-mono text-[11px] text-[#14532D] break-all">${window.VH.utils.escapeHTML((CSV_SAMPLES[selectedType] || '').split('\n')[0])}</div>
+                  <div class="text-[11px] text-vh-muted">Supports flexible column names (e.g. <code>sport</code> or <code>categoryId</code>) and auto-calculates division standings when Completed games are imported.</div>
+                </div>
+
+                ${lastImportResult ? `
+                  <div id="csv-import-result-banner" class="p-4 border ${lastImportResult.ok ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#14532D]' : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'} text-xs space-y-2">
+                    <div class="font-bold">${lastImportResult.ok ? `Successfully imported ${lastImportResult.imported} ${lastImportResult.recordType} record(s) to the live website!` : (lastImportResult.error || 'Import failed.')}</div>
+                    ${lastImportResult.skipped > 0 ? `<div>Skipped ${lastImportResult.skipped} incomplete row(s).</div>` : ''}
+                    ${lastImportResult.ok ? `<a href="${selectedType === 'games' ? '../index.html#schedules' : (selectedType === 'athletes' ? '../index.html#rosters' : (selectedType === 'coaches' ? '../index.html#about' : '../index.html#news'))}" target="_blank" class="inline-block font-bold underline">View Live on Public Website ↗</a>` : ''}
+                  </div>
+                ` : ''}
+
+                <div id="csv-preview-wrap" class="border border-vh-border bg-white overflow-x-auto">
+                  ${previewRows.length === 0 ? `
+                    <div class="p-6 text-center text-xs text-vh-muted">
+                      Select a <code>.csv</code> file or paste CSV rows to preview records before publishing.
+                    </div>
+                  ` : `
+                    <div class="px-3 py-2 bg-[#F8FAFC] border-b border-vh-border text-[11px] font-bold uppercase text-vh-muted">
+                      Preview (${parsed.objects.length} total row${parsed.objects.length === 1 ? '' : 's'})
+                    </div>
+                    <table class="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr class="border-b border-vh-border bg-[#F8FAFC]">
+                          ${parsed.headers.slice(0, 6).map(h => `<th class="py-2 px-3 font-bold text-vh-dark">${window.VH.utils.escapeHTML(h)}</th>`).join('')}
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-vh-border-subtle">
+                        ${previewRows.map(r => `
+                          <tr>
+                            ${parsed.headers.slice(0, 6).map(h => {
+                              const k = h.toLowerCase().replace(/[^a-z0-9]/g, '');
+                              return `<td class="py-2 px-3 text-vh-muted">${window.VH.utils.escapeHTML(r[k] || '—')}</td>`;
+                            }).join('')}
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  `}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const typeSel = document.getElementById('csv-record-type');
+      const fileInput = document.getElementById('csv-file-input');
+      const textarea = document.getElementById('csv-raw-textarea');
+      const sampleBtn = document.getElementById('btn-csv-sample');
+      const loadSampleBtn = document.getElementById('btn-csv-load-sample');
+      const runBtn = document.getElementById('btn-csv-import-run');
+      const clearBtn = document.getElementById('btn-csv-clear');
+
+      if (typeSel) {
+        typeSel.onchange = (e) => {
+          selectedType = e.target.value;
+          lastImportResult = null;
+          renderCsvView();
+        };
+      }
+      if (fileInput) {
+        fileInput.onchange = (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file || typeof FileReader === 'undefined') return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            lastCsvText = String(ev.target.result || '');
+            lastImportResult = null;
+            renderCsvView();
+          };
+          reader.readAsText(file);
+        };
+      }
+      if (textarea) {
+        textarea.oninput = (e) => {
+          lastCsvText = e.target.value;
+          const countNow = parseCsvText(lastCsvText).objects.length;
+          if (runBtn) {
+            runBtn.disabled = countNow === 0;
+            runBtn.style.opacity = countNow === 0 ? '0.5' : '1';
+            runBtn.style.cursor = countNow === 0 ? 'not-allowed' : 'pointer';
+            runBtn.textContent = `Import & Publish to Website (${countNow} ${countNow === 1 ? 'Row' : 'Rows'}) →`;
+          }
+        };
+      }
+      if (loadSampleBtn) {
+        loadSampleBtn.onclick = () => {
+          lastCsvText = CSV_SAMPLES[selectedType] || '';
+          lastImportResult = null;
+          renderCsvView();
+        };
+      }
+      if (sampleBtn) {
+        sampleBtn.onclick = () => {
+          const content = CSV_SAMPLES[selectedType] || '';
+          if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+            const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `varsityhub_${selectedType}_template.csv`;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { try { a.remove(); URL.revokeObjectURL(url); } catch (_) {} }, 300);
+          }
+          showToast(`Sample ${selectedType} CSV template downloaded.`);
+        };
+      }
+      if (clearBtn) {
+        clearBtn.onclick = () => {
+          lastCsvText = '';
+          lastImportResult = null;
+          renderCsvView();
+        };
+      }
+      if (runBtn) {
+        runBtn.onclick = () => {
+          const res = importCsvRecords(selectedType, lastCsvText);
+          lastImportResult = res;
+          if (res.ok) {
+            showToast(`Imported ${res.imported} ${selectedType} record(s) to the live website.`);
+          } else {
+            showToast(res.error || 'No valid rows imported.');
+          }
+          renderCsvView();
+        };
+      }
+    }
+
+    renderCsvView();
+  };
+
 })(window);

@@ -22,6 +22,7 @@
     mailbox: '<svg class="vh-nav-line-icon" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>',
     'coach-accounts': '<svg class="vh-nav-line-icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
     announcements: '<svg class="vh-nav-line-icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    'import-csv': '<svg class="vh-nav-line-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
     'audit-log': '<svg class="vh-nav-line-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>'
   };
 
@@ -39,6 +40,7 @@
     { id: 'news', label: 'News & Press', icon: '📰', desc: 'Publish, edit, and curate varsity announcements, match recaps, and medical directives', section: 'ops', note: 'Curate varsity news & recaps' },
     { id: 'coach-accounts', label: 'Coach Accounts', icon: '🔑', desc: 'Manage coach accounts, sport/division assignments, and access', section: 'ops', note: 'Personal coach logins & scoping' },
     { id: 'announcements', label: 'Coach Announcements', icon: '📣', desc: 'Send one-way directives to coaches and track acknowledgements', section: 'ops', note: 'Admin-to-coach broadcasts' },
+    { id: 'import-csv', label: 'Import CSV Record', icon: '📥', desc: 'Bulk import athletes, coaches, schedules, and news from CSV files onto the live website', section: 'ops', badge: 'CSV', note: 'Import CSV records to website' },
     { id: 'audit-log', label: 'Audit Log', icon: '📜', desc: 'Append-only security, schedule, and health-access audit trail', section: 'ops', note: 'Immutable activity history' }
   ];
 
@@ -94,6 +96,8 @@
       const user = window.VH.auth.getUser() || { fullName: 'Staff Administrator', role: 'Staff' };
       const foldedClass = this.isSidebarFolded ? 'is-folded' : '';
       const groupOpenClass = this.isGroupOpen ? 'is-open' : '';
+      const path = (typeof window.location !== 'undefined' && window.location.pathname) ? window.location.pathname : '';
+      const assetPrefix = (path.indexOf('/pages/') !== -1 || path.indexOf('\\pages\\') !== -1) ? '../' : '';
 
       appContainer.innerHTML = `
         <div class="vh-container py-6">
@@ -109,15 +113,9 @@
                 <!-- Brand Header Row -->
                 <div class="vh-sidebar-header">
                   <div class="vh-brand-row">
-                    <!-- Two-tone pinwheel logo mark (turns quarter on hover) -->
+                    <!-- Official University Athletic Emblem -->
                     <div class="vh-logo-pinwheel" title="VarsityHub Athletics" onclick="window.VH.admin.switchModule('analytics')">
-                      <svg viewBox="0 0 36 36" fill="none" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M18 4C18 4 18 18 18 18C18 18 4 18 4 11C4 7.13401 7.13401 4 11 4C13.4 4 15.6 5.2 18 4Z" fill="#1E2E26"/>
-                        <path d="M32 18C32 18 18 18 18 18C18 18 18 4 25 4C28.866 4 32 7.13401 32 11C32 13.4 30.8 15.6 32 18Z" fill="#52C872"/>
-                        <path d="M18 32C18 32 18 18 18 18C18 18 32 18 32 25C32 28.866 28.866 32 25 32C22.6 32 20.4 30.8 18 32Z" fill="#1E2E26"/>
-                        <path d="M4 18C4 18 18 18 18 18C18 18 18 32 11 32C7.13401 32 4 28.866 4 25C4 22.6 5.2 20.4 4 18Z" fill="#52C872"/>
-                        <circle cx="18" cy="18" r="3.5" fill="#FFFFFF"/>
-                      </svg>
+                      <img src="${assetPrefix}assets/apex-official-logo.jpg" alt="Apex State University Athletics Official Logo" class="vh-official-logo-img">
                     </div>
 
                     <!-- Wordmark -->
@@ -232,6 +230,7 @@
                   ${this.renderNavItem(MODULES[11])}
                   ${this.renderNavItem(MODULES[12])}
                   ${this.renderNavItem(MODULES[13])}
+                  ${this.renderNavItem(MODULES[14])}
 
                 </nav>
               </div>
