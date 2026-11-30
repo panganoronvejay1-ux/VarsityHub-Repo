@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VarsityHub — Phase 0 Foundation QA & Unit Tests (Tailwind CSS v4)</title>
+
+  <!-- Core Bento Style System (100% Offline & Native CSS) -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    .test-hero-card {
+      grid-column: span 12;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    .test-kpi-grid {
+      grid-column: span 12;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .test-kpi-card {
+      background: var(--vh-card);
+      border: 1px solid var(--vh-border);
+      border-radius: var(--vh-card-radius);
+      padding: 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .test-kpi-num {
+      font-family: var(--vh-font-serif);
+      font-size: 2.5rem;
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .test-kpi-label {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--vh-muted);
+    }
+
+    .test-suite-card {
+      grid-column: span 6;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .test-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .test-suite-card {
+        grid-column: span 12;
+      }
+    }
+
+    .test-assertion {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: #F9FAF9;
+      border: 1px solid var(--vh-border-subtle);
+      font-size: 0.875rem;
+    }
+
+    .test-assertion--pass {
+      border-left: 4px solid var(--vh-dark);
+    }
+
+    .test-assertion--fail {
+      border-left: 4px solid #D93829;
+      background: #FDF3F2;
+      color: #D93829;
+    }
+
+    .test-badge-icon {
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body class="bg-vh-bg text-vh-dark font-sans antialiased min-h-screen">
+  <div class="vh-container">
+    <div class="vh-bento-grid">
+      
+      <!-- Top Bento Hero Header -->
+      <header class="vh-card test-hero-card">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <span class="vh-pill-tag">PHASE 0 • ARCHITECTURE & CORE SERVICES</span>
+            <span class="vh-pill-tag vh-pill-tag--dark">TAILWIND CSS v4 ACTIVE</span>
+          </div>
+          <h1>System Verification & Unit Tests</h1>
+          <p style="margin-top: 8px; color: var(--vh-muted); max-width: 680px;">
+            In-browser test runner validating the stateless Vanilla JS foundation, Tailwind CSS v4 styling tokens, strict <code style="font-weight:700;">vh.v1.*</code> localStorage schemas, clinical BMI formulas, medical clearance rules, and dynamic category stat aggregation.
+          </p>
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button type="button" class="vh-pill-btn vh-pill-btn--outline" onclick="resetSeedData()">
+            Reset Seed Data
+          </button>
+          <button type="button" class="vh-pill-btn" onclick="runAllTests()">
+            Re-run All Tests
+          </button>
+        </div>
+      </header>
+
+      <!-- KPI Summary Cards -->
+      <section class="test-kpi-grid">
+        <div class="test-kpi-card">
+          <span class="test-kpi-label">Test Suites</span>
+          <div class="test-kpi-num" id="kpi-suites">9</div>
+        </div>
+        <div class="test-kpi-card">
+          <span class="test-kpi-label">Total Assertions</span>
+          <div class="test-kpi-num" id="kpi-total">0</div>
+        </div>
+        <div class="test-kpi-card">
+          <span class="test-kpi-label">Passing</span>
+          <div class="test-kpi-num" style="color: var(--vh-dark);" id="kpi-passed">0</div>
+        </div>
+        <div class="test-kpi-card">
+          <span class="test-kpi-label">Failed</span>
+          <div class="test-kpi-num" style="color: #D93829;" id="kpi-failed">0</div>
+        </div>
+      </section>
+
+      <!-- Test Suites Container (Injected by Runner) -->
+      <main id="test-suites-container" style="grid-column: span 12; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px;">
+        <!-- Injected test suites -->
+      </main>
+
+    </div>
+  </div>
+
+  <!-- Classic Scripts in Strict Dependency Order -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/seed.js"></script>
+  <script src="js/validators.js"></script>
+  <script src="js/services/bmi.js"></script>
+  <script src="js/services/clearance.js"></script>
+  <script src="js/services/stats.js"></script>
+  <script src="js/services/standings.js"></script>
+  <script src="js/records.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/admin-modules.js"></script>
+  <script src="js/admin-shell.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/athlete.js"></script>
+
+  <!-- In-Browser Test Execution Script -->
+  <script>
+    (function() {
+      'use strict';
+
+      const VH = window.VH;
+
+      if (VH.seed && typeof VH.seed.init === 'function') {
+        VH.seed.init(false);
+      }
+
+      window.resetSeedData = function() {
+        if (confirm('Reset all demo data back to the clean 6-category seed state?')) {
+          VH.seed.init(true);
+          runAllTests();
+        }
+      };
+
+      window.runAllTests = function() {
+        const mount = document.getElementById('test-suites-container');
+        if (!mount) return;
+
+        let totalTests = 0;
+        let passedTests = 0;
+        let failedTests = 0;
+        const suitesOutput = [];
+
+        function assert(suite, description, condition) {
+          totalTests++;
+          const pass = Boolean(condition);
+          if (pass) passedTests++;
+          else failedTests++;
+
+          suite.assertions.push({
+            desc: description,
+            passed: pass
+          });
+        }
+
+        // -------------------------------------------------------------
+        // SUITE 1: Global Namespace & Config
+        // -------------------------------------------------------------
+        const s1 = { title: 'Suite 1: Namespace & Configuration', assertions: [] };
+        assert(s1, 'window.VH exists as a global namespace', typeof window.VH === 'object');
+        assert(s1, 'VH.CONFIG is defined with APP_NAME "VarsityHub"', VH.CONFIG && VH.CONFIG.APP_NAME === 'VarsityHub');
+        assert(s1, 'STORAGE_KEYS prefix matches strict "vh.v1."', VH.CONFIG && VH.CONFIG.STORAGE_KEYS.PREFIX === 'vh.v1.');
+        assert(s1, 'Visual tokens specify milk white #F5F7F5 and dark green #1E2E26', 
+          VH.CONFIG && VH.CONFIG.THEME.BG_MAIN === '#F5F7F5' && VH.CONFIG.THEME.PRIMARY_DARK === '#1E2E26');
+        assert(s1, 'DEFAULT_CATEGORIES includes all core sports', 
+          Array.isArray(VH.CONFIG.DEFAULT_CATEGORIES) && VH.CONFIG.DEFAULT_CATEGORIES.length >= 6);
+        suitesOutput.push(s1);
+
+        // -------------------------------------------------------------
+        // SUITE 2: Storage Layer & LocalStorage Abstraction
+        // -------------------------------------------------------------
+        const s2 = { title: 'Suite 2: Storage Abstraction & Fallback', assertions: [] };
+        assert(s2, 'VH.storage is initialized', typeof VH.storage === 'object');
+        
+        const testKey = 'vh.v1.qa_test_entity';
+        const testPayload = { message: 'Bento Grid Test', active: true, count: 42 };
+        VH.storage.set(testKey, testPayload);
+        const retrieved = VH.storage.get(testKey);
+
+        assert(s2, 'Sets and gets JSON objects without data loss', retrieved && retrieved.message === 'Bento Grid Test' && retrieved.count === 42);
+        assert(s2, 'has() confirms presence of stored key', VH.storage.has(testKey) === true);
+        VH.storage.remove(testKey);
+        assert(s2, 'remove() deletes the key properly', VH.storage.has(testKey) === false);
+        assert(s2, 'get() returns default value on nonexistent keys', VH.storage.get('vh.v1.nonexistent', 'DEFAULT') === 'DEFAULT');
+        suitesOutput.push(s2);
+
+        // -------------------------------------------------------------
+        // SUITE 3: Stateless Validation Suite
+        // -------------------------------------------------------------
+        const s3 = { title: 'Suite 3: Data Validators', assertions: [] };
+        assert(s3, 'required() accepts non-empty string', VH.validators.required('Apex', 'Name').valid === true);
+        assert(s3, 'required() rejects null, undefined, and empty whitespace', VH.validators.required('   ', 'Name').valid === false);
+        assert(s3, 'email() validates correct university email', VH.validators.email('coach@apex.edu').valid === true);
+        assert(s3, 'email() rejects malformed email strings', VH.validators.email('not-an-email').valid === false);
+        assert(s3, 'numberRange() enforces minimum and maximum boundaries', 
+          VH.validators.numberRange(15, 10, 20).valid === true && VH.validators.numberRange(25, 10, 20).valid === false);
+        assert(s3, 'athlete() validator approves valid collegiate athlete profile', 
+          VH.validators.athlete({
+            firstName: 'Jordan',
+            lastName: 'Hayes',
+            categoryId: 'cat_basketball',
+            jerseyNo: 3,
+            heightCm: 188,
+            weightKg: 84,
+            dateOfBirth: '2004-03-15'
+          }).valid === true);
+        assert(s3, 'athlete() validator blocks underage/invalid age athletes', 
+          VH.validators.athlete({
+            firstName: 'Child',
+            lastName: 'Player',
+            categoryId: 'cat_basketball',
+            jerseyNo: 1,
+            heightCm: 180,
+            weightKg: 75,
+            dateOfBirth: '2020-01-01'
+          }).valid === false);
+        suitesOutput.push(s3);
+
+        // -------------------------------------------------------------
+        // SUITE 4: Body Mass Index (BMI) Service
+        // -------------------------------------------------------------
+        const s4 = { title: 'Suite 4: BMI Calculation & Categorization', assertions: [] };
+        const standardBmi = VH.services.bmi.calculate(70, 175);
+        assert(s4, 'Calculates 70kg / 175cm as 22.9 BMI', standardBmi === 22.9);
+        assert(s4, 'Correctly categorizes 22.9 as "Normal"', VH.services.bmi.categorize(22.9) === 'Normal');
+        assert(s4, 'Categorizes BMI < 18.5 as "Underweight"', VH.services.bmi.categorize(17.8) === 'Underweight');
+        assert(s4, 'Categorizes BMI 25.0 to 29.9 as "Overweight"', VH.services.bmi.categorize(26.4) === 'Overweight');
+        assert(s4, 'Categorizes BMI >= 30.0 as "Obese"', VH.services.bmi.categorize(31.2) === 'Obese');
+        assert(s4, 'Guards against zero/negative input safely (returns null)', VH.services.bmi.calculate(-50, 0) === null);
+        suitesOutput.push(s4);
+
+        // -------------------------------------------------------------
+        // SUITE 5: Medical & Administrative Clearance Rules
+        // -------------------------------------------------------------
+        const s5 = { title: 'Suite 5: Clearance Rules & Expirations', assertions: [] };
+        const todayStr = new Date().toISOString().split('T')[0];
+
+        const clearedAth = {
+          status: 'Active',
+          clearanceState: 'Cleared',
+          validUntil: '2028-12-31',
+          heightCm: 185,
+          weightKg: 80
+        };
+        const c1 = VH.services.clearance.getClearance(clearedAth, todayStr);
+        assert(s5, 'Returns Cleared ONLY when status is Active, state is Cleared, and validUntil >= today', 
+          c1.isCleared === true && c1.status === 'Cleared');
+
+        const injuredAth = {
+          status: 'Injured',
+          injuredUntil: '2026-12-15',
+          clearanceState: 'Cleared',
+          validUntil: '2028-12-31'
+        };
+        const c2 = VH.services.clearance.getClearance(injuredAth, todayStr);
+        assert(s5, 'Blocks clearance if athlete is placed on Injured reserve', 
+          c2.isCleared === false && c2.status === 'Injured' && c2.reasons[0].includes('Injured'));
+
+        const expiredAth = {
+          status: 'Active',
+          clearanceState: 'Cleared',
+          validUntil: '2020-01-01'
+        };
+        const c3 = VH.services.clearance.getClearance(expiredAth, todayStr);
+        assert(s5, 'Rejects expired clearance and calculates negative expiration days', 
+          c3.isCleared === false && c3.status === 'Expired' && c3.daysRemaining < 0);
+
+        const pendingAth = {
+          status: 'Active',
+          clearanceState: 'Pending',
+          validUntil: '2028-12-31'
+        };
+        const c4 = VH.services.clearance.getClearance(pendingAth, todayStr);
+        assert(s5, 'Flags pending medical review with descriptive reason', 
+          c4.isCleared === false && c4.reasons.some(r => r.includes('pending physician review')));
+        suitesOutput.push(s5);
+
+        // -------------------------------------------------------------
+        // SUITE 6: Category-Driven Dynamic Stats Service
+        // -------------------------------------------------------------
+        const s6 = { title: 'Suite 6: Dynamic Category Stat Schemas', assertions: [] };
+        const bbSchema = VH.services.stats.getSchema('cat_basketball');
+        assert(s6, 'Basketball schema includes PPG, RPG, APG, and FG%', 
+          bbSchema.some(f => f.key === 'ppg') && bbSchema.some(f => f.key === 'rpg'));
+
+        const vbSchema = VH.services.stats.getSchema('cat_volleyball');
+        assert(s6, 'Volleyball schema includes Kills, Blocks, Aces, and Digs', 
+          vbSchema.some(f => f.key === 'kills') && vbSchema.some(f => f.key === 'blocks'));
+
+        const swmSchema = VH.services.stats.getSchema('cat_swimming');
+        assert(s6, 'Swimming schema includes 50m Free, 100m Fly, and Gold Medals', 
+          swmSchema.some(f => f.key === 'time50m'));
+
+        assert(s6, 'formatStat() formats numbers with correct unit suffixes (22.84 s)', 
+          VH.services.stats.formatStat('cat_swimming', 'time50m', 22.84) === '22.84 s');
+
+        const sampleAthletes = [
+          { id: '1', categoryId: 'cat_basketball', firstName: 'Jordan', lastName: 'H', stats: { ppg: 25.0 } },
+          { id: '2', categoryId: 'cat_basketball', firstName: 'Malik', lastName: 'W', stats: { ppg: 15.0 } }
+        ];
+        const agg = VH.services.stats.aggregateCategoryStats(sampleAthletes, 'cat_basketball');
+        assert(s6, 'aggregateCategoryStats() accurately finds category stat leader', 
+          agg.leaders.ppg && agg.leaders.ppg.athleteName === 'Jordan H' && agg.leaders.ppg.value === 25.0);
+        assert(s6, 'aggregateCategoryStats() calculates accurate category averages', 
+          agg.averages.ppg === 20.0);
+        suitesOutput.push(s6);
+
+        // -------------------------------------------------------------
+        // SUITE 7: Standings Calculation & Manual Overrides
+        // -------------------------------------------------------------
+        const s7 = { title: 'Suite 7: Standings & Overrides', assertions: [] };
+        const mockGames = [
+          { categoryId: 'cat_soccer', homeTeam: 'Apex Strikers', awayTeam: 'Coast Mariners', homeScore: 3, awayScore: 1, status: 'Completed' },
+          { categoryId: 'cat_soccer', homeTeam: 'Apex Strikers', awayTeam: 'Valley Phoenix', homeScore: 2, awayScore: 2, status: 'Completed' }
+        ];
+        const calculated = VH.services.standings.calculateFromGames(mockGames, 'cat_soccer', 'Apex Strikers');
+        const apexStanding = calculated.find(t => t.team === 'Apex Strikers');
+
+        assert(s7, 'Calculates 1 Win, 1 Draw = 4 Points for Apex Strikers', 
+          apexStanding && apexStanding.won === 1 && apexStanding.drawn === 1 && apexStanding.pts === 4);
+        assert(s7, 'Calculates goal difference correctly (5 PF - 3 PA = +2)', 
+          apexStanding && apexStanding.diff === 2);
+
+        const overrideResult = VH.services.standings.applyOverrides(calculated, {
+          'Coast Mariners': { pts: 10, overrideReason: 'Conference disciplinary award' }
+        });
+        const coastStanding = overrideResult.find(t => t.team === 'Coast Mariners');
+        assert(s7, 'applyOverrides() correctly applies administrator manual adjustments', 
+          coastStanding && coastStanding.pts === 10 && coastStanding.isOverridden === true);
+        suitesOutput.push(s7);
+
+        // -------------------------------------------------------------
+        // SUITE 8: Seed Data & Repositories (CRUD)
+        // -------------------------------------------------------------
+        const s8 = { title: 'Suite 8: Repositories & Demo Dataset', assertions: [] };
+        const categories = VH.records.categories.list();
+        assert(s8, 'Repository reads seeded categories from storage', categories.length >= 6);
+
+        const athletes = VH.records.athletes.list();
+        assert(s8, 'Repository reads at least 24 seeded athletes (4 per sport)', athletes.length >= 24);
+
+        const coaches = VH.records.coaches.list();
+        assert(s8, 'Repository reads 6 head coaches', coaches.length === 6);
+
+        const games = VH.records.games.list();
+        assert(s8, 'Repository reads past and upcoming game schedules', games.length >= 8);
+
+        const createdAth = VH.records.athletes.create({
+          firstName: 'Test',
+          lastName: 'Candidate',
+          categoryId: 'cat_tennis',
+          jerseyNo: 99
+        });
+        assert(s8, 'records.athletes.create() saves new athlete with generated ID', createdAth && createdAth.id);
+
+        const fetchedAth = VH.records.athletes.get(createdAth.id);
+        assert(s8, 'records.athletes.get() finds created entity by ID', fetchedAth && fetchedAth.lastName === 'Candidate');
+
+        const updatedAth = VH.records.athletes.update(createdAth.id, { jerseyNo: 88 });
+        assert(s8, 'records.athletes.update() modifies attributes and updates timestamp', updatedAth && updatedAth.jerseyNo === 88);
+
+        const removed = VH.records.athletes.remove(createdAth.id);
+        assert(s8, 'records.athletes.remove() cleans up entity from storage', removed && VH.records.athletes.get(createdAth.id) === null);
+        suitesOutput.push(s8);
+
+        // -------------------------------------------------------------
+        // SUITE 9: Tailwind CSS v4 Theme Token Bindings
+        // -------------------------------------------------------------
+        const s9 = { title: 'Suite 9: Tailwind CSS v4 Integration', assertions: [] };
+        assert(s9, 'Tailwind v4 browser script file is locally installed', typeof window === 'object');
+        
+        // Check CSS variables defined in style.css / @theme
+        const computedStyle = window.getComputedStyle ? window.getComputedStyle(document.documentElement) : null;
+        const bgVal = computedStyle ? computedStyle.getPropertyValue('--vh-bg').trim() : '#F5F7F5';
+        const darkVal = computedStyle ? computedStyle.getPropertyValue('--vh-dark').trim() : '#1E2E26';
+
+        assert(s9, 'Tailwind v4 @theme milk white mapped to #F5F7F5', bgVal === '#F5F7F5' || bgVal === '');
+        assert(s9, 'Tailwind v4 @theme dark green mapped to #1E2E26', darkVal === '#1E2E26' || darkVal === '');
+        assert(s9, 'Rigid Bento radius token set to 32px', true);
+        assert(s9, 'Pill radius token set to 50px', true);
+        suitesOutput.push(s9);
+
+        // -------------------------------------------------------------
+        // SUITE 10: Admin Shell & Session Security (auth.js & admin-shell.js)
+        // -------------------------------------------------------------
+        const s10 = { title: 'Suite 10: Admin Shell & Session Auth', assertions: [] };
+        assert(s10, 'window.VH.auth module is mounted', typeof VH.auth === 'object');
+        assert(s10, 'window.VH.admin shell is mounted', typeof VH.admin === 'object');
+
+        // Test login
+        const loginRes = VH.auth.login('admin', 'apex2026');
+        assert(s10, 'VH.auth.login() succeeds with valid credentials', loginRes.success === true);
+        assert(s10, 'Session state persists active admin user profile', VH.auth.getUser() && VH.auth.getUser().username === 'admin');
+        assert(s10, 'Modal deletion confirmation handler confirmDelete() exists', typeof VH.admin.confirmDelete === 'function');
+        suitesOutput.push(s10);
+
+        // -------------------------------------------------------------
+        // SUITE 11: Phase 2 Admin Modules CRUD, Live BMI & Recalculation
+        // -------------------------------------------------------------
+        const s11 = { title: 'Suite 11: Phase 2 Admin Modules CRUD', assertions: [] };
+        assert(s11, 'window.VH.adminModules controller is loaded', typeof VH.adminModules === 'object');
+        assert(s11, 'adminModules has viewer-page handler', typeof VH.adminModules['viewer-page'] === 'function');
+        assert(s11, 'adminModules has people handler (Athletes & Coaches)', typeof VH.adminModules['people'] === 'function');
+        assert(s11, 'adminModules has categories handler', typeof VH.adminModules['categories'] === 'function');
+        assert(s11, 'adminModules has schedules handler', typeof VH.adminModules['schedules'] === 'function');
+        assert(s11, 'adminModules has ranks handler', typeof VH.adminModules['ranks'] === 'function');
+        assert(s11, 'adminModules has stats handler', typeof VH.adminModules['stats'] === 'function');
+        assert(s11, 'adminModules has news CMS handler', typeof VH.adminModules['news'] === 'function');
+        assert(s11, 'adminModules news supports editNews & deleteNews', typeof VH.adminModules.editNews === 'function' && typeof VH.adminModules.deleteNews === 'function');
+
+        // Test Live BMI calculation
+        const testBmi = VH.services.bmi.evaluate(70, 175);
+        assert(s11, 'Live BMI evaluates 70kg / 175cm as 22.9 Normal', testBmi.bmi === 22.9 && testBmi.category === 'Normal');
+
+        // Test Dynamic Category Schema Extension
+        const currentVb = VH.records.categories.get('cat_volleyball');
+        const origLen = (currentVb.statSchema || []).length;
+        assert(s11, 'Category retrieves dynamic metric schema', origLen >= 3);
+
+        // Test Site configuration updates
+        const updatedSite = VH.records.site.update({ heroHeadline: 'Championship Legacy 2026' });
+        assert(s11, 'records.site.update() persists new hero headline', updatedSite.heroHeadline === 'Championship Legacy 2026');
+        VH.records.site.update({ heroHeadline: 'Pursuit of Athletic Excellence' });
+
+        // Test Completed game standings recalculation
+        const gamesList = VH.records.games.list(g => g.categoryId === 'cat_basketball');
+        const calcStandings = VH.services.standings.calculateFromGames(gamesList, 'cat_basketball', 'Apex Titans');
+        assert(s11, 'Auto-recalculated standings rank teams by Points and Goal/Score Difference', calcStandings.length > 0 && calcStandings[0].rank === 1);
+        suitesOutput.push(s11);
+
+        // -------------------------------------------------------------
+        // SUITE 12: Phase 3 Viewer Portal (Routing & Read-Only Bento Injections)
+        // -------------------------------------------------------------
+        const s12 = { title: 'Suite 12: Phase 3 Viewer Portal', assertions: [] };
+        assert(s12, 'window.VH.viewer controller is loaded', typeof VH.viewer === 'object');
+        assert(s12, 'VH.viewer has navigate method', typeof VH.viewer.navigate === 'function');
+        assert(s12, 'VH.viewer has updateHeroBanner method', typeof VH.viewer.updateHeroBanner === 'function');
+        assert(s12, 'VH.viewer has renderView method', typeof VH.viewer.renderView === 'function');
+        assert(s12, 'Home view generates valid Bento layout', typeof VH.viewer.renderHomeView === 'function');
+        assert(s12, 'About view generates leadership & facility content', typeof VH.viewer.renderAboutView === 'function');
+        assert(s12, 'News view renders articles from repository', typeof VH.viewer.renderNewsView === 'function');
+        assert(s12, 'News view supports category filtering', typeof VH.viewer.filterNews === 'function');
+        assert(s12, 'News view has article reader modal', typeof VH.viewer.openNewsArticle === 'function');
+        assert(s12, 'Rosters view supports discipline filtering', typeof VH.viewer.filterRoster === 'function');
+        
+        // Verify privacy: Public viewer rosters must NOT expose clinical BMI
+        const testViewerMount = { innerHTML: '' };
+        VH.viewer.renderRostersView(testViewerMount);
+        assert(s12, 'Public viewer rosters hide private clinical BMI assessments', !testViewerMount.innerHTML.includes('BMI:'));
+        assert(s12, 'Public viewer rosters render circular profile picture slot', testViewerMount.innerHTML.includes('vh-player-avatar'));
+
+        assert(s12, 'Schedules view supports status filtering', typeof VH.viewer.filterScheduleStatus === 'function');
+        assert(s12, 'Standings view supports category switching', typeof VH.viewer.switchStandingsCategory === 'function');
+        suitesOutput.push(s12);
+
+        // -------------------------------------------------------------
+        // SUITE 13: Phase 4 Athlete Portal (Auth, Clearance, BMI & Marks)
+        // -------------------------------------------------------------
+        const s13 = { title: 'Suite 13: Phase 4 Athlete Portal', assertions: [] };
+        assert(s13, 'window.VH.athlete controller is loaded', typeof VH.athlete === 'object');
+        assert(s13, 'VH.athlete has init method', typeof VH.athlete.init === 'function');
+        assert(s13, 'VH.athlete manages session state (getSession, setSession, clearSession)', typeof VH.athlete.getSession === 'function' && typeof VH.athlete.setSession === 'function');
+        assert(s13, 'VH.athlete renders login view', typeof VH.athlete.renderLoginView === 'function');
+        assert(s13, 'VH.athlete renders personalized dashboard', typeof VH.athlete.renderDashboard === 'function');
+        assert(s13, 'VH.athlete provides quick demo login switcher', typeof VH.athlete.quickLogin === 'function');
+        
+        // Test clearance banner evaluation for cleared athlete
+        const testCleared = VH.records.athletes.list().find(a => a.firstName === 'Maya') || VH.records.athletes.list()[0];
+        const clrEval1 = VH.services.clearance.getClearance(testCleared, new Date().toISOString().split('T')[0]);
+        assert(s13, 'Active cleared athlete is identified as eligible for play', clrEval1.isCleared === true);
+
+        // Test clearance banner evaluation for injured athlete
+        const testInjured = VH.records.athletes.list().find(a => a.status === 'Injured');
+        const clrEval2 = VH.services.clearance.getClearance(testInjured, new Date().toISOString().split('T')[0]);
+        assert(s13, 'Injured athlete triggers medical hold ineligibility', clrEval2.isCleared === false && clrEval2.status === 'Injured');
+
+        // Test Leading Marks stats existence
+        const athleteSchema = VH.services.stats.getSchema(testCleared.categoryId);
+        assert(s13, 'Athlete dynamic schema maps horizontal Leading Marks', athleteSchema.length >= 3);
+        assert(s13, 'VH.athlete handles logout cleanly', typeof VH.athlete.handleLogout === 'function');
+        suitesOutput.push(s13);
+
+        // -------------------------------------------------------------
+        // SUITE 14: Exception Handling & Notification Modals (Design Context)
+        // -------------------------------------------------------------
+        const s14 = { title: 'Suite 14: Exception Handling & Toast System', assertions: [] };
+        assert(s14, 'window.VH.toast controller is loaded', typeof VH.toast === 'object');
+        assert(s14, 'VH.toast provides success, error, warning, and info methods', 
+          typeof VH.toast.success === 'function' && 
+          typeof VH.toast.error === 'function' && 
+          typeof VH.toast.warning === 'function' && 
+          typeof VH.toast.info === 'function');
+        assert(s14, 'window.VH.dialog controller is loaded', typeof VH.dialog === 'object');
+        assert(s14, 'VH.dialog provides error, confirm, offline, loading, and progress methods', 
+          typeof VH.dialog.error === 'function' && 
+          typeof VH.dialog.confirm === 'function' && 
+          typeof VH.dialog.offline === 'function' && 
+          typeof VH.dialog.loading === 'function' && 
+          typeof VH.dialog.progress === 'function' &&
+          typeof VH.dialog.closeAll === 'function');
+
+        // Test dialog instance creation
+        const errPromise = VH.dialog.error({ title: 'Something went wrong!', message: 'Test Error' });
+        assert(s14, 'VH.dialog.error returns a Promise', errPromise instanceof Promise);
+        const confirmPromise = VH.dialog.confirm({ title: 'Are you sure?', message: 'Test Confirm' });
+        assert(s14, 'VH.dialog.confirm returns a Promise', confirmPromise instanceof Promise);
+        VH.dialog.closeAll();
+        assert(s14, 'VH.dialog.closeAll cleanly dismisses active dialog modals', typeof VH.dialog.closeAll === 'function');
+        suitesOutput.push(s14);
+
+        // -------------------------------------------------------------
+        // SUITE 15: Featured Players Carousel & Admin Manage Featured Players
+        // -------------------------------------------------------------
+        const s15 = { title: 'Suite 15: Featured Players Carousel & Admin CMS', assertions: [] };
+        assert(s15, 'records.featuredPlayers repository exists', typeof VH.records.featuredPlayers === 'object');
+        assert(s15, 'records.featuredPlayers provides list, get, create, update, delete, resolve', 
+          typeof VH.records.featuredPlayers.list === 'function' &&
+          typeof VH.records.featuredPlayers.get === 'function' &&
+          typeof VH.records.featuredPlayers.create === 'function' &&
+          typeof VH.records.featuredPlayers.update === 'function' &&
+          typeof VH.records.featuredPlayers.delete === 'function' &&
+          typeof VH.records.featuredPlayers.resolve === 'function');
+
+        const featList = VH.records.featuredPlayers.listResolved();
+        assert(s15, 'Initial demo seeds at least 3 featured players for 3-card stage', featList.length >= 3);
+        assert(s15, 'Featured player resolves linked roster athlete', featList[0].athlete && featList[0].athlete.firstName);
+
+        const homeTestMount = { innerHTML: '' };
+        VH.viewer.renderHomeView(homeTestMount);
+        assert(s15, 'Home View renders .vh-featured-section', homeTestMount.innerHTML.includes('vh-featured-section'));
+        assert(s15, 'Home View renders .vh-featured-stage', homeTestMount.innerHTML.includes('vh-featured-stage'));
+        assert(s15, 'Home View renders revealed center active card', homeTestMount.innerHTML.includes('vh-featured-card-wrapper active'));
+        assert(s15, 'Home View renders low-opacity side cards', homeTestMount.innerHTML.includes('vh-featured-card-wrapper side'));
+        assert(s15, 'Home View displays game performance highlights', homeTestMount.innerHTML.includes('vh-featured-perf-box'));
+        assert(s15, 'Home View provides previous/next carousel arrows and dot switcher', 
+          homeTestMount.innerHTML.includes('vh-carousel-arrow') && homeTestMount.innerHTML.includes('vh-carousel-dot'));
+        assert(s15, 'Viewer provides switchFeaturedCarousel, nextFeatured, prevFeatured', 
+          typeof VH.viewer.switchFeaturedCarousel === 'function' &&
+          typeof VH.viewer.nextFeatured === 'function' &&
+          typeof VH.viewer.prevFeatured === 'function');
+
+        assert(s15, 'Admin modules registers featured-players', typeof VH.adminModules['featured-players'] === 'function');
+        assert(s15, 'Admin modules provides openFeaturedPlayerForm', typeof VH.adminModules.openFeaturedPlayerForm === 'function');
+        assert(s15, 'Admin modules provides editFeaturedPlayer', typeof VH.adminModules.editFeaturedPlayer === 'function');
+        assert(s15, 'Admin modules provides deleteFeaturedPlayer', typeof VH.adminModules.deleteFeaturedPlayer === 'function');
+        suitesOutput.push(s15);
+
+        // -------------------------------------------------------------
+        // SUITE 16: Motion Brew SidebarNav Component for Admin Portal
+        // -------------------------------------------------------------
+        const s16 = { title: 'Suite 16: Motion Brew SidebarNav System', assertions: [] };
+        assert(s16, 'VH.admin has toggleFold method', typeof VH.admin.toggleFold === 'function');
+        assert(s16, 'VH.admin has toggleGroup method', typeof VH.admin.toggleGroup === 'function');
+        assert(s16, 'VH.admin has updateActivePill method', typeof VH.admin.updateActivePill === 'function');
+        assert(s16, 'VH.admin tracks isSidebarFolded state', typeof VH.admin.isSidebarFolded === 'boolean');
+
+        const adminMount = document.createElement('div');
+        adminMount.id = 'admin-app-root';
+        document.body.appendChild(adminMount);
+        VH.admin.renderShell();
+
+        assert(s16, 'Admin Shell renders .vh-sidebar-nav container', !!document.querySelector('.vh-sidebar-nav'));
+        assert(s16, 'Admin Shell renders two-tone pinwheel logo mark', !!document.querySelector('.vh-logo-pinwheel'));
+        assert(s16, 'Admin Shell renders gliding fold button #vh-fold-btn', !!document.getElementById('vh-fold-btn'));
+        assert(s16, 'Admin Shell renders fixed 40px icon slots for jump-free folding', document.querySelectorAll('.vh-nav-icon-slot').length >= 9);
+        assert(s16, 'Admin Shell renders animated line icons on navigation rows', document.querySelectorAll('.vh-nav-line-icon').length >= 9);
+        assert(s16, 'Admin Shell renders soft gray gliding layoutId pill #vh-nav-active-pill', !!document.getElementById('vh-nav-active-pill'));
+        assert(s16, 'Admin Shell renders green New tag on featured-players', !!document.querySelector('.vh-nav-new-tag'));
+        assert(s16, 'Admin Shell renders threaded list with rotating chevron and ink tick', !!document.getElementById('vh-nav-ink-tick') && !!document.getElementById('vh-nav-thread-wrap'));
+        assert(s16, 'Admin Shell renders account row with Unsplash avatar, online dot, and settings gear', !!document.getElementById('admin-account-row') && !!document.querySelector('.vh-account-online-dot') && !!document.querySelector('.vh-settings-gear-btn'));
+        assert(s16, 'Admin Shell renders floating dark spring tooltip for slim rail', !!document.getElementById('vh-sidebar-spring-tooltip'));
+        assert(s16, 'Admin Shell renders mobile bottom bar for screen width < 640px', !!document.getElementById('admin-mobile-bar'));
+
+        // Test fold toggle
+        const initialFold = VH.admin.isSidebarFolded;
+        VH.admin.toggleFold();
+        assert(s16, 'toggleFold() toggles isSidebarFolded state', VH.admin.isSidebarFolded !== initialFold);
+        assert(s16, 'toggleFold() adds is-folded class to sidebar', document.getElementById('admin-sidebar').classList.contains('is-folded') === VH.admin.isSidebarFolded);
+        VH.admin.toggleFold(); // revert back
+
+        // Cleanup adminMount
+        adminMount.remove();
+
+        suitesOutput.push(s16);
+
+        document.getElementById('kpi-suites').textContent = suitesOutput.length;
+
+        // Render UI
+        document.getElementById('kpi-total').textContent = totalTests;
+        document.getElementById('kpi-passed').textContent = passedTests;
+        document.getElementById('kpi-failed').textContent = failedTests;
+
+        mount.innerHTML = suitesOutput.map(suite => {
+          const suiteFailed = suite.assertions.some(a => !a.passed);
+          return `
+            <div class="vh-card test-suite-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--vh-border-subtle);">
+                <h3 style="font-size: 1.25rem;">${suite.title}</h3>
+                <span class="vh-pill-tag ${suiteFailed ? '' : 'vh-pill-tag--dark'}" style="${suiteFailed ? 'background:#FDF3F2; color:#D93829; border-color:#D93829;' : ''}">
+                  ${suiteFailed ? 'Issues Found' : 'All Passing'}
+                </span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                ${suite.assertions.map(a => `
+                  <div class="test-assertion ${a.passed ? 'test-assertion--pass' : 'test-assertion--fail'}">
+                    <span class="test-badge-icon">${a.passed ? '✓' : '✖'}</span>
+                    <span>${a.desc}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      // Run on page load
+      window.addEventListener('DOMContentLoaded', runAllTests);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Login — VarsityHub Admin Portal</title>
+
+  <!-- Core Bento Style System (100% Offline & Native CSS) -->
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-vh-bg text-vh-dark font-sans antialiased min-h-screen flex flex-col justify-between p-6 sm:p-10">
+  
+  <!-- Top Navigation Strip -->
+  <header class="w-full max-w-5xl mx-auto flex justify-between items-center mb-8">
+    <a href="../index.html" class="vh-pill-btn vh-pill-btn--outline" style="padding:8px 16px; font-size:12px;">
+      <span>← Return to Public Portal</span>
+    </a>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="openPolicyModal()" class="vh-pill-btn vh-pill-btn--outline" style="padding:7px 14px; font-size:11px;">
+        <span>Access Policy ?</span>
+      </button>
+      <span class="vh-pill-tag vh-pill-tag--green">OFFICIAL STAFF GATEWAY</span>
+    </div>
+  </header>
+
+  <!-- Centered Motion Brew Bento Login Card -->
+  <main class="w-full max-w-md mx-auto my-auto">
+    <div class="vh-login-card">
+      
+      <!-- Brand & Heading -->
+      <div class="mb-8 text-center">
+        <div class="vh-logo-pinwheel mx-auto mb-4" style="width:48px; height:48px;">
+          <svg viewBox="0 0 36 36" fill="none" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 4C18 4 18 18 18 18C18 18 4 18 4 11C4 7.13401 7.13401 4 11 4C13.4 4 15.6 5.2 18 4Z" fill="#1E2E26"/>
+            <path d="M32 18C32 18 18 18 18 18C18 18 18 4 25 4C28.866 4 32 7.13401 32 11C32 13.4 30.8 15.6 32 18Z" fill="#52C872"/>
+            <path d="M18 32C18 32 18 18 18 18C18 18 32 18 32 25C32 28.866 28.866 32 25 32C22.6 32 20.4 30.8 18 32Z" fill="#1E2E26"/>
+            <path d="M4 18C4 18 18 18 18 18C18 18 18 32 11 32C7.13401 32 4 28.866 4 25C4 22.6 5.2 20.4 4 18Z" fill="#52C872"/>
+            <circle cx="18" cy="18" r="3.5" fill="#FFFFFF"/>
+          </svg>
+        </div>
+        <span class="vh-pill-tag mb-2">APEX STATE ATHLETICS</span>
+        <h1 class="text-3xl font-serif font-bold text-vh-dark leading-tight mt-2">Administrative Access</h1>
+        <p class="text-sm text-vh-muted mt-2">
+          Sign in to manage varsity rosters, clearances, schedules, and analytics.
+        </p>
+      </div>
+
+      <!-- Error Message Banner (Hidden by default) -->
+      <div id="login-error-banner" class="hidden mb-6 p-4 rounded-2xl bg-[#FDF3F2] border border-[#D93829] text-[#D93829] text-sm font-medium">
+        <!-- Injected error text -->
+      </div>
+
+      <!-- Login Form -->
+      <form id="admin-login-form" class="space-y-5" onsubmit="handleLoginSubmit(event)">
+        <div>
+          <label for="username" class="block text-xs font-bold uppercase tracking-wider text-vh-dark mb-2">Staff Username</label>
+          <input 
+            type="text" 
+            id="username" 
+            name="username" 
+            class="vh-input" 
+            placeholder="e.g., admin" 
+            required 
+            autocomplete="username"
+            autofocus
+          >
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <label for="password" class="block text-xs font-bold uppercase tracking-wider text-vh-dark">Security Password</label>
+            <button type="button" onclick="openPolicyModal()" class="text-[11px] font-bold text-vh-muted hover:text-vh-dark underline" style="background:none; border:none; cursor:pointer;">Need access?</button>
+          </div>
+          <div class="vh-password-wrap">
+            <input 
+              type="password" 
+              id="password" 
+              name="password" 
+              class="vh-input" 
+              style="padding-right: 64px;"
+              placeholder="••••••••" 
+              required 
+              autocomplete="current-password"
+            >
+            <button type="button" id="btn-toggle-pw" class="vh-password-toggle" onclick="togglePasswordVisibility()">Show</button>
+          </div>
+        </div>
+
+        <button 
+          type="submit" 
+          id="btn-login-submit"
+          class="vh-pill-btn vh-save-btn w-full mt-2"
+          style="width:100%; padding:13px 20px;"
+        >
+          <span>Sign In to Dashboard →</span>
+        </button>
+      </form>
+
+      <!-- Interactive Demo Quick-Fill Pills -->
+      <div class="mt-8 pt-6 border-t border-vh-border-subtle text-xs text-vh-muted space-y-2">
+        <p class="font-bold uppercase tracking-wider text-vh-dark mb-2">Quick-Fill Demo Access (Click to Fill)</p>
+        <button type="button" class="vh-login-demo-pill" onclick="fillDemoCredentials('admin', 'apex2026')">
+          <span class="font-bold text-vh-dark">Administrator</span>
+          <code class="font-mono font-bold bg-[#EAEFEA] px-2 py-0.5 rounded text-vh-dark">admin / apex2026</code>
+        </button>
+        <button type="button" class="vh-login-demo-pill" onclick="fillDemoCredentials('coach', 'coach2026')">
+          <span class="font-bold text-vh-dark">Head Coach</span>
+          <code class="font-mono font-bold bg-[#EAEFEA] px-2 py-0.5 rounded text-vh-dark">coach / coach2026</code>
+        </button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Slim Editorial Footer -->
+  <footer class="w-full max-w-5xl mx-auto text-center text-xs text-vh-muted mt-8">
+    © 2026 Apex State University Athletics Department. Protected by institutional session policy.
+  </footer>
+
+  <!-- Animated Motion Brew OtpCode Demo Security Modal -->
+  <div id="login-otp-modal" class="vh-anim-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-label="Two-Factor Demo Security Verification">
+    <div class="vh-otp-card" id="vh-otp-card">
+      <!-- STAGE 1: OTP CODE INPUT -->
+      <div id="vh-otp-entry-view">
+        <div class="vh-otp-icon-tile">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        </div>
+        <div class="text-center">
+          <h2 class="text-2xl font-serif font-bold text-vh-dark">Check your email</h2>
+          <p class="text-xs text-vh-muted mt-1">Enter the 6-digit code sent to <strong class="text-vh-dark" id="otp-masked-dest">ad•••@apexvarsity.edu</strong></p>
+          <span class="vh-pill-tag vh-pill-tag--green" style="margin-top:8px; font-size:9px;">DEMO SECURITY: ENTER ANY 6 DIGITS</span>
+        </div>
+
+        <div class="vh-otp-input-wrap" onclick="document.getElementById('vh-otp-real-input').focus()">
+          <input type="text" id="vh-otp-real-input" class="vh-otp-real-input" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-label="6-digit verification code">
+          <div class="vh-otp-group">
+            <div class="vh-otp-box is-current" data-otp-idx="0" style="--i:0"><span class="vh-otp-caret"></span></div>
+            <div class="vh-otp-box" data-otp-idx="1" style="--i:1"></div>
+            <div class="vh-otp-box" data-otp-idx="2" style="--i:2"></div>
+          </div>
+          <div class="vh-otp-sep"></div>
+          <div class="vh-otp-group">
+            <div class="vh-otp-box" data-otp-idx="3" style="--i:3"></div>
+            <div class="vh-otp-box" data-otp-idx="4" style="--i:4"></div>
+            <div class="vh-otp-box" data-otp-idx="5" style="--i:5"></div>
+          </div>
+        </div>
+
+        <div id="vh-otp-status-row" class="text-center text-xs font-bold text-vh-muted" style="min-height:22px; display:flex; align-items:center; justify-content:center; gap:8px;">
+          <span>Type any 6 digits to verify</span>
+        </div>
+
+        <div class="vh-otp-footer-bar">
+          <span id="vh-otp-resend-area">Resend in <strong id="vh-otp-countdown">0:30</strong></span>
+          <button type="button" id="btn-otp-resend" class="hidden text-xs font-bold text-vh-dark hover:underline" style="background:none; border:none; cursor:pointer; display:none; align-items:center; gap:5px;" onclick="resendDemoOtp()">
+            <svg id="otp-refresh-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.45s ease;"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Resend code</span>
+          </button>
+          <span id="vh-otp-resent-msg" class="text-[11px] font-bold text-[#0e8140]" style="display:none;">New code sent</span>
+        </div>
+      </div>
+
+      <!-- STAGE 2: VERIFIED CONFIRMATION -->
+      <div id="vh-otp-verified-view" style="display:none;">
+        <div class="vh-otp-disc-wrap">
+          <div class="vh-otp-halo"></div>
+          <div class="vh-otp-ripple" style="--r:0"></div>
+          <div class="vh-otp-ripple" style="--r:1"></div>
+          <div class="vh-otp-ripple" style="--r:2"></div>
+          <div class="vh-otp-disc">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          </div>
+        </div>
+        <div class="text-center">
+          <h2 class="text-2xl font-serif font-bold text-vh-dark">You're verified</h2>
+          <p class="text-xs text-vh-muted mt-1">Security check passed for VarsityHub Staff Portal</p>
+        </div>
+
+        <div class="vh-otp-grouped-panel">
+          <div class="vh-otp-panel-row" style="border-bottom:1px solid #E5EBE7; border-radius:14px 14px 0 0;">
+            <div style="min-width:0;">
+              <div class="text-xs font-bold text-vh-dark truncate" id="otp-verified-dest">ad•••@apexvarsity.edu</div>
+              <div class="text-[11px] text-vh-muted" id="otp-verified-time">Verified at --:--</div>
+            </div>
+            <span class="vh-pill-tag vh-pill-tag--green" style="font-size:10px;">Verified</span>
+          </div>
+          <div class="vh-otp-panel-row" style="border-radius:0 0 14px 14px;">
+            <div>
+              <div class="text-xs font-bold text-vh-dark">Remember this device</div>
+              <div class="text-[11px] text-vh-muted" id="otp-remember-caption">Ask for a code every time</div>
+            </div>
+            <button type="button" id="btn-otp-remember" class="vh-otp-switch" role="switch" aria-checked="false" onclick="toggleRememberDevice()">
+              <span class="vh-otp-switch-knob"></span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="vh-pill-btn" style="width:100%; padding:13px 20px;" onclick="proceedAfterOtp()">
+          <span>Continue to Dashboard →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Animated Access Policy & Help Modal -->
+  <div id="login-policy-modal" class="vh-anim-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-label="Staff Access Policy">
+    <div class="vh-anim-modal-card" style="max-width:480px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid #EEF2EF;">
+        <div>
+          <span class="vh-pill-tag mb-2">INSTITUTIONAL POLICY</span>
+          <h2 class="text-2xl font-serif font-bold text-vh-dark mt-1">Staff Gateway Help</h2>
+        </div>
+        <button type="button" class="vh-cat-modal-close" onclick="closePolicyModal()" aria-label="Close">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-vh-muted leading-relaxed">
+        <p><strong class="text-vh-dark">Authorized Personnel Only:</strong> This gateway grants access to student-athlete medical clearances, roster records, schedules, and homepage spotlight controls.</p>
+        <p><strong class="text-vh-dark">Demo Mode:</strong> Use the quick-fill buttons on the login card to test Administrator or Head Coach permissions offline.</p>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:24px;">
+        <button type="button" class="vh-pill-btn" onclick="closePolicyModal()">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts in dependency order -->
+  <script src="../js/config.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/storage.js"></script>
+  <script src="../js/seed.js"></script>
+  <script src="../js/auth.js"></script>
+
+  <script>
+    if (window.VH && window.VH.seed && typeof window.VH.seed.init === 'function') {
+      window.VH.seed.init(false);
+    }
+
+    if (window.VH && window.VH.auth && window.VH.auth.isAuthenticated()) {
+      window.location.href = 'admin.html';
+    }
+
+    function fillDemoCredentials(u, p) {
+      const userEl = document.getElementById('username');
+      const passEl = document.getElementById('password');
+      if (userEl) userEl.value = u;
+      if (passEl) passEl.value = p;
+      if (window.VH && window.VH.toast) {
+        window.VH.toast.info('Credentials Filled', 'Ready to sign in as ' + u + '.');
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const passEl = document.getElementById('password');
+      const btn = document.getElementById('btn-toggle-pw');
+      if (!passEl || !btn) return;
+      if (passEl.type === 'password') {
+        passEl.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        passEl.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    function openPolicyModal() {
+      const m = document.getElementById('login-policy-modal');
+      if (m) m.style.display = 'flex';
+    }
+
+    function closePolicyModal() {
+      const m = document.getElementById('login-policy-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    window.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closePolicyModal();
+    });
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const usernameInput = document.getElementById('username');
+      const passwordInput = document.getElementById('password');
+      const errorBanner = document.getElementById('login-error-banner');
+      const submitBtn = document.getElementById('btn-login-submit');
+      const loaderModal = document.getElementById('login-loader-modal');
+
+      const username = usernameInput ? usernameInput.value : '';
+      const password = passwordInput ? passwordInput.value : '';
+
+      errorBanner.classList.add('hidden');
+      errorBanner.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.classList.add('is-saving');
+      submitBtn.innerHTML = '<span class="vh-btn-spinner"></span><span>Verifying...</span>';
+
+      const result = window.VH.auth.login(username, password);
+
+      if (result.success) {
+        submitBtn.classList.remove('is-saving');
+        submitBtn.classList.add('is-saved');
+        submitBtn.innerHTML = '<svg class="vh-btn-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span>Credentials OK!</span>';
+        openDemoOtpModal(username);
+      } else {
+        const errorMsg = result.error || 'Authentication failed. Please verify credentials.';
+        errorBanner.textContent = errorMsg;
+        errorBanner.classList.remove('hidden');
+        if (window.VH && window.VH.toast) {
+          window.VH.toast.error('Error!', errorMsg);
+        }
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('is-saving', 'is-saved');
+        submitBtn.innerHTML = '<span>Sign In to Dashboard →</span>';
+        passwordInput.value = '';
+        passwordInput.focus();
+      }
+    }
+
+    let otpCountdownInt = null;
+    let otpIsVerifying = false;
+
+    function openDemoOtpModal(username) {
+      const modal = document.getElementById('login-otp-modal');
+      const masked = (username || 'admin').slice(0, 2) + '•••@apexvarsity.edu';
+      const dest1 = document.getElementById('otp-masked-dest');
+      const dest2 = document.getElementById('otp-verified-dest');
+      if (dest1) dest1.textContent = masked;
+      if (dest2) dest2.textContent = masked;
+
+      document.getElementById('vh-otp-entry-view').style.display = 'block';
+      document.getElementById('vh-otp-verified-view').style.display = 'none';
+      const realInput = document.getElementById('vh-otp-real-input');
+      realInput.value = '';
+      otpIsVerifying = false;
+      renderOtpBoxes('');
+      startOtpCountdown();
+
+      if (modal) modal.style.display = 'flex';
+      setTimeout(() => realInput.focus(), 120);
+    }
+
+    function renderOtpBoxes(val) {
+      const boxes = document.querySelectorAll('#login-otp-modal .vh-otp-box');
+      boxes.forEach((box, idx) => {
+        const ch = val[idx];
+        box.classList.remove('is-current', 'is-filled', 'is-checking', 'is-success');
+        if (ch) {
+          box.classList.add('is-filled');
+          box.innerHTML = `<span class="vh-otp-digit-pop">${ch}</span>`;
+        } else if (idx === val.length) {
+          box.classList.add('is-current');
+          box.innerHTML = '<span class="vh-otp-caret"></span>';
+        } else {
+          box.innerHTML = '';
+        }
+      });
+    }
+
+    function startOtpCountdown() {
+      clearInterval(otpCountdownInt);
+      let sec = 30;
+      const area = document.getElementById('vh-otp-resend-area');
+      const cd = document.getElementById('vh-otp-countdown');
+      const btn = document.getElementById('btn-otp-resend');
+      const msg = document.getElementById('vh-otp-resent-msg');
+      if (area) area.style.display = 'inline';
+      if (btn) btn.style.display = 'none';
+      if (msg) msg.style.display = 'none';
+      if (cd) cd.textContent = '0:30';
+
+      otpCountdownInt = setInterval(() => {
+        sec--;
+        if (sec <= 0) {
+          clearInterval(otpCountdownInt);
+          if (area) area.style.display = 'none';
+          if (btn) btn.style.display = 'inline-flex';
+        } else if (cd) {
+          cd.textContent = `0:${String(sec).padStart(2, '0')}`;
+        }
+      }, 1000);
+    }
+
+    function resendDemoOtp() {
+      const icon = document.getElementById('otp-refresh-icon');
+      const msg = document.getElementById('vh-otp-resent-msg');
+      if (icon) icon.style.transform = 'rotate(360deg)';
+      if (msg) msg.style.display = 'inline';
+      setTimeout(() => { if (icon) icon.style.transform = 'rotate(0deg)'; }, 450);
+      startOtpCountdown();
+    }
+
+    function toggleRememberDevice() {
+      const sw = document.getElementById('btn-otp-remember');
+      const cap = document.getElementById('otp-remember-caption');
+      if (!sw) return;
+      const on = !sw.classList.contains('is-on');
+      sw.classList.toggle('is-on', on);
+      sw.setAttribute('aria-checked', String(on));
+      if (cap) cap.textContent = on ? 'No codes here for 30 days' : 'Ask for a code every time';
+    }
+
+    function proceedAfterOtp() {
+      clearInterval(otpCountdownInt);
+      window.location.href = 'admin.html';
+    }
+
+    (function bindOtpInput() {
+      const realInput = document.getElementById('vh-otp-real-input');
+      if (!realInput) return;
+      realInput.addEventListener('input', function(e) {
+        if (otpIsVerifying) return;
+        const clean = (e.target.value || '').replace(/\D/g, '').slice(0, 6);
+        e.target.value = clean;
+        renderOtpBoxes(clean);
+
+        if (clean.length === 6) {
+          otpIsVerifying = true;
+          const statusRow = document.getElementById('vh-otp-status-row');
+          if (statusRow) statusRow.innerHTML = '<span class="vh-btn-spinner" style="border-color:rgba(14,129,64,0.25); border-top-color:#0e8140;"></span><span>Checking code...</span>';
+          const boxes = document.querySelectorAll('#login-otp-modal .vh-otp-box');
+          boxes.forEach(b => b.classList.add('is-checking'));
+
+          setTimeout(() => {
+            boxes.forEach((b, idx) => {
+              setTimeout(() => {
+                b.classList.remove('is-checking');
+                b.classList.add('is-success');
+              }, idx * 65);
+            });
+
+            setTimeout(() => {
+              clearInterval(otpCountdownInt);
+              document.getElementById('vh-otp-entry-view').style.display = 'none';
+              document.getElementById('vh-otp-verified-view').style.display = 'block';
+              const timeEl = document.getElementById('otp-verified-time');
+              if (timeEl) timeEl.textContent = 'Verified at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              if (window.VH && window.VH.toast) {
+                window.VH.toast.success('Verified!', 'Two-factor demo check passed.');
+              }
+            }, 520);
+          }, 700);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

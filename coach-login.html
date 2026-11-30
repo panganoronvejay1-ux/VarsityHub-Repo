@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coach Sign In — VarsityHub Coaching Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-vh-bg text-vh-dark font-sans antialiased min-h-screen flex flex-col justify-between p-6 sm:p-10">
+  <header class="w-full max-w-5xl mx-auto flex justify-between items-center gap-3 flex-wrap mb-8">
+    <a href="index.html" class="vh-pill-btn vh-pill-btn--outline inline-flex items-center gap-2" style="padding:8px 16px; font-size:12px;"><span class="vh-btn-arrow-badge" aria-hidden="true"><svg class="vh-btn-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 7 9.5 12 14.5 17"/></svg></span><span>Return to Public Portal</span></a>
+    <div class="flex items-center gap-2 flex-wrap">
+      <button type="button" id="btn-coach-policy-modal" onclick="openCoachPolicyModal()" class="vh-pill-btn vh-pill-btn--outline" style="padding:7px 14px; font-size:11px; min-height:36px;">
+        <span>Coach Access Policy ?</span>
+      </button>
+      <span class="vh-pill-tag vh-pill-tag--green">PERSONAL COACH GATEWAY</span>
+    </div>
+  </header>
+
+  <main class="w-full max-w-md mx-auto my-auto">
+    <div class="vh-login-card">
+      <div class="mb-6 text-center">
+        <div class="vh-logo-pinwheel mx-auto mb-4" style="width:44px; height:44px;">
+          <svg viewBox="0 0 36 36" fill="none" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 4C18 4 18 18 18 18C18 18 4 18 4 11C4 7.13401 7.13401 4 11 4C13.4 4 15.6 5.2 18 4Z" fill="#1E2E26"/>
+            <path d="M32 18C32 18 18 18 18 18C18 18 18 4 25 4C28.866 4 32 7.13401 32 11C32 13.4 30.8 15.6 32 18Z" fill="#52C872"/>
+            <path d="M18 32C18 32 18 18 18 18C18 18 32 18 32 25C32 28.866 28.866 32 25 32C22.6 32 20.4 30.8 18 32Z" fill="#1E2E26"/>
+            <path d="M4 18C4 18 18 18 18 18C18 18 18 32 11 32C7.13401 32 4 28.866 4 25C4 22.6 5.2 20.4 4 18Z" fill="#52C872"/>
+            <circle cx="18" cy="18" r="3.5" fill="#FFFFFF"/>
+          </svg>
+        </div>
+        <span class="vh-pill-tag mb-2">COACHING STAFF PORTAL</span>
+        <h1 class="text-2xl font-bold text-vh-dark mt-2">Coach Personal Sign In</h1>
+        <p class="text-xs text-vh-muted mt-2">Sign in with your personal coaching email/username or choose a demo coach profile below.</p>
+      </div>
+
+      <div id="coach-login-error" class="hidden mb-4 p-3 bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-bold"></div>
+
+      <form id="coach-login-form" class="space-y-4">
+        <div>
+          <label for="coach-username" class="block text-xs font-bold uppercase text-vh-dark mb-1">Personal Email or Username</label>
+          <input type="text" id="coach-username" class="vh-input" placeholder="e.g., m.vance@apex.edu or vance" required autocomplete="username">
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label for="coach-password" class="block text-xs font-bold uppercase text-vh-dark">Password</label>
+            <button type="button" onclick="openCoachPolicyModal()" class="text-[11px] font-bold text-vh-muted hover:text-vh-dark underline" style="background:none; border:none; cursor:pointer;">Need help signing in?</button>
+          </div>
+          <div class="vh-password-wrap">
+            <input type="password" id="coach-password" class="vh-input" style="padding-right:64px;" placeholder="••••••••" required autocomplete="current-password">
+            <button type="button" id="btn-coach-toggle-pw" class="vh-password-toggle" onclick="toggleCoachPasswordVisibility()">Show</button>
+          </div>
+        </div>
+        <button type="submit" id="btn-coach-submit" class="vh-pill-btn w-full inline-flex items-center justify-center gap-2" style="width:100%; background:#14532D; border-color:#14532D;"><span>Sign In to Coach Portal</span><span class="vh-btn-arrow-badge" aria-hidden="true"><svg class="vh-btn-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 7 14.5 12 9.5 17"/></svg></span></button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-vh-border">
+        <div class="flex justify-between items-center gap-2 mb-3">
+          <div class="text-xs font-bold uppercase text-vh-muted">Quick Login (Demo Coaches)</div>
+          <button type="button" id="btn-open-coach-directory-modal" onclick="openCoachDirectoryModal()" class="text-[11px] font-bold text-[#14532D] hover:underline" style="background:none; border:none; cursor:pointer;">Open Roster Picker →</button>
+        </div>
+        <div id="coach-quick-login-list" class="space-y-2" style="max-height:280px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="w-full max-w-5xl mx-auto text-center text-xs text-vh-muted mt-8">VarsityHub Role-Separated Coaching Portal</footer>
+
+  <!-- MODAL 1: Coach Session Verification & Team Assignment Handoff Modal -->
+  <div id="coach-verify-modal" class="vh-anim-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="coach-verify-title">
+    <div class="vh-anim-modal-card" style="max-width:480px;">
+      <div class="vh-cp-modal-head">
+        <div>
+          <span class="vh-pill-tag vh-pill-tag--green">AUTHENTICATED COACH SESSION</span>
+          <h2 id="coach-verify-title" class="text-xl font-bold text-vh-dark mt-2">Ready to Enter Workspace</h2>
+        </div>
+        <button type="button" class="vh-cat-modal-close" onclick="closeCoachVerifyModal(true)" aria-label="Close modal">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="vh-cp-kv-grid">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-vh-muted">Coach Name</div>
+            <div class="font-bold text-vh-dark mt-0.5" id="cvm-name">—</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-vh-muted">Coaching Rank</div>
+            <div class="font-bold text-[#14532D] mt-0.5" id="cvm-rank">—</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-vh-muted">Staff Email</div>
+            <div class="font-semibold text-vh-dark mt-0.5 truncate" id="cvm-email">—</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-vh-muted">Assigned Team(s)</div>
+            <div class="font-bold text-vh-dark mt-0.5" id="cvm-teams">—</div>
+          </div>
+        </div>
+
+        <div class="p-3 border border-[#BBF7D0] bg-[#F0FDF4] text-xs text-[#14532D]">
+          Your coaching permissions are scoped strictly to your assigned varsity squads. Actions inside schedules, status boards, and messages are audited automatically.
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid #E2E8F0; flex-wrap:wrap;">
+        <button type="button" class="vh-pill-btn vh-pill-btn--outline text-xs" onclick="closeCoachVerifyModal(true)">Switch Coach</button>
+        <button type="button" id="btn-enter-coach-workspace" class="vh-pill-btn text-xs" style="background:#14532D; border-color:#14532D;" onclick="enterCoachWorkspace()">Enter Coach Portal →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Quick-Login Demo Coaches Directory Modal -->
+  <div id="coach-directory-modal" class="vh-anim-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="coach-dir-title">
+    <div class="vh-anim-modal-card" style="max-width:540px;">
+      <div class="vh-cp-modal-head">
+        <div>
+          <span class="vh-pill-tag">DEMO COACHING DIRECTORY</span>
+          <h2 id="coach-dir-title" class="text-xl font-bold text-vh-dark mt-2">Select Coaching Profile</h2>
+          <p class="text-xs text-vh-muted mt-1">Filter active coaching staff accounts and launch in one click.</p>
+        </div>
+        <button type="button" class="vh-cat-modal-close" onclick="closeCoachDirectoryModal()" aria-label="Close modal">✕</button>
+      </div>
+
+      <div class="mb-4">
+        <label for="coach-dir-search" class="sr-only">Filter coaches</label>
+        <input type="text" id="coach-dir-search" class="vh-input" placeholder="Search coach name, sport, or email..." oninput="renderCoachDirectoryList(this.value)">
+      </div>
+
+      <div id="coach-directory-modal-list" class="space-y-2" style="max-height:320px; overflow-y:auto;"></div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:18px; padding-top:14px; border-top:1px solid #E2E8F0;">
+        <button type="button" class="vh-pill-btn vh-pill-btn--outline text-xs" onclick="closeCoachDirectoryModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Coach Access Policy & Role Separation Help Modal -->
+  <div id="coach-policy-modal" class="vh-anim-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="coach-policy-title">
+    <div class="vh-anim-modal-card" style="max-width:480px;">
+      <div class="vh-cp-modal-head">
+        <div>
+          <span class="vh-pill-tag">INSTITUTIONAL POLICY</span>
+          <h2 id="coach-policy-title" class="text-xl font-bold text-vh-dark mt-2">Coaching Gateway Rules</h2>
+        </div>
+        <button type="button" class="vh-cat-modal-close" onclick="closeCoachPolicyModal()" aria-label="Close modal">✕</button>
+      </div>
+      <div class="space-y-3 text-xs text-vh-muted leading-relaxed">
+        <p><strong class="text-vh-dark">Personal Coach Accounts:</strong> Each Head Coach and Assistant Coach signs in individually. Legacy shared coach credentials are disabled.</p>
+        <p><strong class="text-vh-dark">Team Isolation:</strong> Schedules, athlete health availability, and direct messages are strictly restricted to your assigned sports and divisions.</p>
+        <p><strong class="text-vh-dark">Demo Quick Login:</strong> Select any active coach from the Quick Login panel or Roster Picker modal to preview role-scoped operations immediately.</p>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid #E2E8F0;">
+        <button type="button" class="vh-pill-btn text-xs" style="background:#14532D; border-color:#14532D;" onclick="closeCoachPolicyModal()">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/seed.js"></script>
+  <script src="js/records.js"></script>
+  <script src="js/rbac.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    let pendingAuthTarget = 'coach.html';
+
+    function toggleCoachPasswordVisibility() {
+      const passEl = document.getElementById('coach-password');
+      const btn = document.getElementById('btn-coach-toggle-pw');
+      if (!passEl || !btn) return;
+      if (passEl.type === 'password') {
+        passEl.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        passEl.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    function openCoachPolicyModal() {
+      const m = document.getElementById('coach-policy-modal');
+      if (m) m.style.display = 'flex';
+    }
+
+    function closeCoachPolicyModal() {
+      const m = document.getElementById('coach-policy-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    function openCoachDirectoryModal() {
+      const search = document.getElementById('coach-dir-search');
+      if (search) search.value = '';
+      renderCoachDirectoryList('');
+      const m = document.getElementById('coach-directory-modal');
+      if (m) m.style.display = 'flex';
+      if (search) setTimeout(() => search.focus(), 60);
+    }
+
+    function closeCoachDirectoryModal() {
+      const m = document.getElementById('coach-directory-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    function openCoachVerifyModal(user) {
+      const categories = window.VH.records && window.VH.records.categories ? window.VH.records.categories.list() : [];
+      const assignments = window.VH.rbac ? window.VH.rbac.getCoachAssignments(user.userId) : [];
+      const teamLabels = assignments.map(a => {
+        const cat = categories.find(ct => ct.id === a.categoryId);
+        const divTag = a.divisionId && a.divisionId !== 'All' ? ` (${a.divisionId})` : '';
+        return (cat ? cat.name : a.categoryId) + divTag;
+      });
+      document.getElementById('cvm-name').textContent = user.fullName || user.username || 'Coach';
+      document.getElementById('cvm-rank').textContent = user.coachRank === 'assistant' ? 'Assistant Coach' : 'Head Coach';
+      document.getElementById('cvm-email').textContent = user.email || '—';
+      document.getElementById('cvm-teams').textContent = teamLabels.join(', ') || 'Unassigned';
+      pendingAuthTarget = user.role === 'admin' ? 'admin.html' : 'coach.html';
+      const m = document.getElementById('coach-verify-modal');
+      if (m) m.style.display = 'flex';
+      const enterBtn = document.getElementById('btn-enter-coach-workspace');
+      if (enterBtn) setTimeout(() => enterBtn.focus(), 80);
+    }
+
+    function closeCoachVerifyModal(clearSession) {
+      const m = document.getElementById('coach-verify-modal');
+      if (m) m.style.display = 'none';
+      if (clearSession && window.VH && window.VH.auth) {
+        try { window.sessionStorage.removeItem(window.VH.CONFIG.STORAGE_KEYS.AUTH || 'vh.v1.auth_session'); } catch (e) {}
+        delete window._vh_auth_mem_session;
+      }
+    }
+
+    function enterCoachWorkspace() {
+      window.location.href = pendingAuthTarget || 'coach.html';
+    }
+
+    function renderCoachDirectoryList(query) {
+      const listEl = document.getElementById('coach-directory-modal-list');
+      if (!listEl || !window.VH.rbac) return;
+      const esc = window.VH.utils.escapeHTML;
+      const q = String(query || '').trim().toLowerCase();
+      const coaches = typeof window.VH.rbac.getQuickDemoCoaches === 'function'
+        ? window.VH.rbac.getQuickDemoCoaches()
+        : window.VH.rbac.getUsers(u => u.role === 'coach' && u.status === 'active' && window.VH.rbac.getCoachAssignments(u.id).length > 0);
+      const categories = window.VH.records.categories ? window.VH.records.categories.list() : [];
+
+      const filtered = coaches.filter(c => {
+        const asg = window.VH.rbac.getCoachAssignments(c.id).map(a => {
+          const cat = categories.find(ct => ct.id === a.categoryId);
+          const divTag = a.divisionId && a.divisionId !== 'All' ? ` (${a.divisionId})` : '';
+          return (cat ? cat.name : a.categoryId) + divTag;
+        });
+        const hay = [c.name, c.email, c.username, c.coachRank || 'head', asg.join(' ')].join(' ').toLowerCase();
+        return !q || hay.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="p-6 text-center text-xs text-vh-muted border border-dashed border-vh-border">No matching active coaches found.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const asg = window.VH.rbac.getCoachAssignments(c.id).map(a => {
+          const cat = categories.find(ct => ct.id === a.categoryId);
+          const divTag = a.divisionId && a.divisionId !== 'All' ? ` (${a.divisionId})` : '';
+          return (cat ? cat.name : a.categoryId) + divTag;
+        });
+        const rankLabel = c.coachRank === 'assistant' ? 'ASSISTANT' : 'HEAD COACH';
+        return `
+          <button
+            type="button"
+            class="vh-login-demo-pill w-full text-left"
+            onclick="closeCoachDirectoryModal(); handleCoachAuth('${esc(c.username)}', '${esc(c.passwordHash)}')"
+          >
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-vh-dark text-xs">${esc(c.name)}</span>
+                <span class="vh-pill-tag" style="font-size:9px; padding:1px 6px;">${rankLabel}</span>
+              </div>
+              <div class="text-[11px] text-vh-muted mt-0.5">${esc(asg.join(', ') || 'Coaching Staff')} • ${esc(c.email)}</div>
+            </div>
+            <span class="text-xs font-bold text-[#14532D]">Quick Login →</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function handleCoachAuth(username, password) {
+      const err = document.getElementById('coach-login-error');
+      if (err) err.classList.add('hidden');
+      const res = window.VH.auth.login(username, password);
+      if (!res.success) {
+        if (err) {
+          err.textContent = res.error;
+          err.classList.remove('hidden');
+        }
+        return;
+      }
+      if (res.user.role === 'admin') {
+        window.location.href = 'admin.html';
+        return;
+      }
+      openCoachVerifyModal(res.user);
+    }
+
+    ['coach-verify-modal', 'coach-directory-modal', 'coach-policy-modal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', function(ev) {
+          if (ev.target !== el) return;
+          if (id === 'coach-verify-modal') closeCoachVerifyModal(true);
+          else if (id === 'coach-directory-modal') closeCoachDirectoryModal();
+          else if (id === 'coach-policy-modal') closeCoachPolicyModal();
+        });
+      }
+    });
+
+    window.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeCoachPolicyModal();
+        closeCoachDirectoryModal();
+        closeCoachVerifyModal(true);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', function() {
+      if (window.VH.seed) window.VH.seed.init(false);
+      if (window.VH.rbac) window.VH.rbac.ensureSeededUsers();
+
+      document.getElementById('coach-login-form').onsubmit = function(e) {
+        e.preventDefault();
+        handleCoachAuth(
+          document.getElementById('coach-username').value,
+          document.getElementById('coach-password').value
+        );
+      };
+
+      function renderQuickDemoCoaches() {
+        const quickWrap = document.getElementById('coach-quick-login-list');
+        if (!quickWrap || !window.VH.rbac) return;
+        const coaches = typeof window.VH.rbac.getQuickDemoCoaches === 'function'
+          ? window.VH.rbac.getQuickDemoCoaches()
+          : window.VH.rbac.getUsers(u => u.role === 'coach' && u.status === 'active' && window.VH.rbac.getCoachAssignments(u.id).length > 0);
+        const categories = window.VH.records.categories ? window.VH.records.categories.list() : [];
+
+        if (coaches.length === 0) {
+          quickWrap.innerHTML = '<div class="p-4 text-center text-xs text-vh-muted border border-dashed border-vh-border rounded-xl">No active assigned coaches available for quick demo.</div>';
+          return;
+        }
+
+        quickWrap.innerHTML = coaches.map(c => {
+          const asg = window.VH.rbac.getCoachAssignments(c.id).map(a => {
+            const cat = categories.find(ct => ct.id === a.categoryId);
+            const divTag = a.divisionId && a.divisionId !== 'All' ? ` (${a.divisionId})` : '';
+            return (cat ? cat.name : a.categoryId) + divTag;
+          });
+          return `
+            <button
+              type="button"
+              class="vh-login-demo-pill w-full text-left"
+              onclick="handleCoachAuth('${window.VH.utils.escapeHTML(c.email)}', '${window.VH.utils.escapeHTML(c.passwordHash)}')"
+            >
+              <div style="min-width:0;">
+                <div class="font-bold text-vh-dark text-xs">${window.VH.utils.escapeHTML(c.name)}</div>
+                <div class="text-[11px] text-vh-muted truncate">${window.VH.utils.escapeHTML(asg.join(', ') || 'Coaching Staff')} • ${window.VH.utils.escapeHTML(c.email)}</div>
+              </div>
+              <span class="text-xs font-bold text-[#14532D] flex-shrink-0">Quick Login →</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      renderQuickDemoCoaches();
+      window.addEventListener('storage', function() {
+        renderQuickDemoCoaches();
+        const dirModal = document.getElementById('coach-directory-modal');
+        if (dirModal && dirModal.style.display === 'flex') {
+          const search = document.getElementById('coach-dir-search');
+          renderCoachDirectoryList(search ? search.value : '');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

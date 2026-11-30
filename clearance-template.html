@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medical Clearance Form Template — VarsityHub Athletics</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; padding: 0 !important; }
+      .vh-template-sheet { border: none !important; margin: 0 !important; max-width: 100% !important; }
+    }
+    .vh-template-sheet {
+      max-width: 780px;
+      margin: 24px auto;
+      background: #FFFFFF;
+      border: 1px solid #0F172A;
+      padding: 36px 40px;
+    }
+    .vh-template-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .vh-template-field {
+      border-bottom: 1px solid #94A3B8;
+      padding: 18px 0 6px 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+  </style>
+</head>
+<body class="bg-vh-bg text-vh-dark font-sans antialiased">
+  <div class="no-print" style="max-width:780px; margin:20px auto 0 auto; display:flex; justify-content:space-between; align-items:center; padding:0 4px;">
+    <span style="font-size:12px; font-weight:700; color:#475569; text-transform:uppercase;">New Player Medical Clearance Form</span>
+    <div style="display:flex; gap:10px;">
+      <button type="button" class="vh-pill-btn vh-pill-btn--outline" style="padding:8px 16px; font-size:12px;" onclick="window.close()">Close</button>
+      <button type="button" class="vh-pill-btn" style="padding:8px 18px; font-size:12px; background:#14532D; border-color:#14532D;" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <main class="vh-template-sheet">
+    <header style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #14532D; padding-bottom:16px; margin-bottom:20px;">
+      <div>
+        <div style="font-size:11px; font-weight:800; color:#14532D; letter-spacing:0.08em; text-transform:uppercase;">Apex State University • VarsityHub</div>
+        <h1 style="font-size:24px; font-weight:700; color:#0F172A; margin:4px 0 0 0;">New Player Medical Clearance</h1>
+      </div>
+      <div style="text-align:right; font-size:11px; color:#64748B;">
+        <div>Form Code: VH-MED-NEW-2026</div>
+        <div>Validity: 365 Days from Approval</div>
+      </div>
+    </header>
+
+    <p style="font-size:13px; color:#334155; line-height:1.6;">
+      Take this form to the University Medical Office for pre-participation physical evaluation. Once signed and stamped by the attending physician, capture a clear photo or PDF scan and upload it in the VarsityHub Athlete Portal.
+    </p>
+
+    <section style="margin-top:20px;">
+      <h2 style="font-size:14px; font-weight:700; color:#14532D; border-bottom:1px solid #E2E8F0; padding-bottom:6px;">1. Student-Athlete Information</h2>
+      <div class="vh-template-grid">
+        <div class="vh-template-field">Full Name</div>
+        <div class="vh-template-field">Student / Athlete ID</div>
+        <div class="vh-template-field">Sports Discipline</div>
+        <div class="vh-template-field">Date of Birth</div>
+        <div class="vh-template-field">Height (cm) &amp; Weight (kg)</div>
+        <div class="vh-template-field">Emergency Contact</div>
+      </div>
+    </section>
+
+    <section style="margin-top:28px;">
+      <h2 style="font-size:14px; font-weight:700; color:#14532D; border-bottom:1px solid #E2E8F0; padding-bottom:6px;">2. Clinical Evaluation &amp; Physician Certification</h2>
+      <div style="margin-top:14px; font-size:13px; color:#0F172A; display:flex; flex-direction:column; gap:10px;">
+        <div>[ &nbsp; ] <strong>CLEARED FOR FULL INTERCOLLEGIATE COMPETITION</strong></div>
+        <div>[ &nbsp; ] <strong>HOLD / FURTHER EVALUATION REQUIRED</strong> (Specify clinical notes below)</div>
+      </div>
+      <div class="vh-template-field" style="margin-top:14px;">Clinical Remarks / Restrictions</div>
+      <div class="vh-template-grid" style="margin-top:24px;">
+        <div class="vh-template-field">Attending Physician Name &amp; License #</div>
+        <div class="vh-template-field">Physician Signature &amp; Official Stamp</div>
+        <div class="vh-template-field">Date Examined (YYYY-MM-DD)</div>
+        <div class="vh-template-field">Medical Office Verification Date</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

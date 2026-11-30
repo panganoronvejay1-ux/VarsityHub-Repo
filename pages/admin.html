@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — VarsityHub Athletics Management</title>
+
+  <!-- Core Bento Style System (100% Offline & Native CSS) -->
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-vh-bg text-vh-dark font-sans antialiased min-h-screen">
+  
+  <!-- Main Admin App Mount Point (Controlled by admin-shell.js) -->
+  <div id="admin-app-root">
+    <div class="vh-container py-16 text-center">
+      <div class="inline-block p-8 vh-card bg-vh-card border border-vh-border rounded-bento">
+        <h2 class="text-xl font-serif font-bold text-vh-dark mb-2">Initializing Admin Shell...</h2>
+        <p class="text-xs text-vh-muted">Authenticating institutional session and mounting Bento layout.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic Scripts in Strict Dependency Order -->
+  <script src="../js/config.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/storage.js"></script>
+  <script src="../js/seed.js"></script>
+  <script src="../js/validators.js"></script>
+  <script src="../js/services/bmi.js"></script>
+  <script src="../js/services/clearance.js"></script>
+  <script src="../js/services/stats.js"></script>
+  <script src="../js/services/standings.js"></script>
+  <script src="../js/records.js"></script>
+  <script src="../js/clearance-requests.js"></script>
+  <script src="../js/rbac.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/coach-ops.js"></script>
+  <script src="../js/athlete-id-card.js"></script>
+  <script src="../js/admin-modules.js"></script>
+  <script src="../js/admin-shell.js"></script>
+
+  <script>
+    // Initialize Admin Shell
+    window.addEventListener('DOMContentLoaded', function() {
+      if (window.VH && window.VH.admin && typeof window.VH.admin.init === 'function') {
+        window.VH.admin.init();
+      }
+    });
+  </script>
+</body>
+</html>

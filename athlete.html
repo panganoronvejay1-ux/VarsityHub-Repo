@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student-Athlete Portal — VarsityHub Athletics</title>
+
+  <!-- Core Bento Style System (100% Offline & Native CSS) -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-vh-bg text-vh-dark font-sans antialiased min-h-screen selection:bg-vh-dark selection:text-white">
+
+  <!-- Athlete App Mount Point (Controlled by athlete.js) -->
+  <div id="athlete-app-root">
+    <div class="vh-container py-16 text-center">
+      <div class="inline-block p-8 vh-card bg-vh-card border border-vh-border rounded-bento">
+        <h2 class="text-xl font-serif font-bold text-vh-dark mb-2">Initializing Athlete Portal...</h2>
+        <p class="text-xs text-vh-muted">Authenticating student-athlete credentials and loading Bento dashboard.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic Scripts in Strict Dependency Order -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/seed.js"></script>
+  <script src="js/validators.js"></script>
+  <script src="js/services/bmi.js"></script>
+  <script src="js/services/clearance.js"></script>
+  <script src="js/services/stats.js"></script>
+  <script src="js/services/standings.js"></script>
+  <script src="js/records.js"></script>
+  <script src="js/clearance-requests.js"></script>
+  <script src="js/rbac.js"></script>
+  <script src="js/coach-ops.js"></script>
+  <script src="js/athlete-id-card.js"></script>
+  <script src="js/motion-text.js"></script>
+  <script src="js/athlete.js"></script>
+
+  <script>
+    // Initialize Athlete Portal on DOM Ready
+    window.addEventListener('DOMContentLoaded', function() {
+      if (window.VH && window.VH.athlete && typeof window.VH.athlete.init === 'function') {
+        window.VH.athlete.init();
+      }
+    });
+  </script>
+</body>
+</html>
