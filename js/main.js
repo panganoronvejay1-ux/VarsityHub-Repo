@@ -769,9 +769,9 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               
               <!-- Left Card: UPCOMING GAMES & FIXTURES (lg:col-span-6) -->
-              <div class="lg:col-span-6 bg-white rounded-[20px] border border-[#E4E4E7] p-6 sm:p-8 flex flex-col justify-between" data-vh-scroll-reveal>
+              <div class="vh-fixtures-panel lg:col-span-6 bg-white rounded-[20px] border border-[#E4E4E7] p-6 sm:p-8 flex flex-col justify-between" data-vh-scroll-reveal>
                 <div>
-                  <div class="flex items-center justify-between mb-5">
+                  <div class="vh-section-head-row flex items-center justify-between gap-3 mb-5">
                     <div>
                       <span class="vh-shop-eyebrow" style="color:#14532D;">MATCHDAY CALENDAR</span>
                       <h3 class="text-xl font-semibold text-[#0B1410] mt-1" data-vh-blur-reveal data-vh-blur="13">Upcoming Games &amp; Fixtures</h3>

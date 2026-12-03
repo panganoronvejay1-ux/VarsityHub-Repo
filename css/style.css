@@ -1257,13 +1257,36 @@ svg {
   z-index: 0;
 }
 
-/* 3-Column Match Battle Grid */
-.vh-match-battle {
+/* Match Card Header & Layout Helpers */
+.vh-match-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+.vh-match-card-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 18px 0 22px;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.vh-match-card-standings-btn {
+  flex-shrink: 0;
+}
+
+/* 3-Column Match Battle Grid */
+.vh-match-battle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 14px;
+  align-items: stretch;
+  margin: 14px 0 18px;
   position: relative;
   z-index: 10;
 }
@@ -1274,6 +1297,7 @@ svg {
     grid-template-columns: 1fr auto 1.4fr auto 1fr;
     align-items: center;
     gap: 8px;
+    margin: 18px 0 22px;
   }
 }
 
@@ -1282,6 +1306,7 @@ svg {
   flex-direction: column;
   align-items: center;
   text-align: center;
+  min-width: 0;
 }
 
 .vh-match-center-col {
@@ -1289,6 +1314,7 @@ svg {
   flex-direction: column;
   align-items: center;
   text-align: center;
+  min-width: 0;
 }
 
 .vh-match-divider {
@@ -1301,16 +1327,23 @@ svg {
 /* Time & Date Pill */
 .vh-match-time-pill {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
+  max-width: 100%;
   background: rgba(0, 0, 0, 0.32);
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 9999px;
-  padding: 5px 16px;
+  padding: 5px 14px;
   margin-top: 8px;
   font-size: 11px;
   font-weight: 700;
   color: #FFFFFF;
+}
+
+.vh-match-time-item {
+  white-space: nowrap;
 }
 
 /* Bottom Strip */
@@ -1327,6 +1360,11 @@ svg {
   position: relative;
   z-index: 10;
   backdrop-filter: blur(8px);
+}
+
+.vh-match-footer-venue {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .vh-match-card-cta {
@@ -7178,6 +7216,8 @@ table,
 #viewer-main-mount .vh-pill-tag {
   border-radius: 9999px !important;
   font-family: 'Inter', sans-serif;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 #viewer-main-mount .vh-pill-tag {
@@ -10610,6 +10650,110 @@ body {
   #viewer-main-mount .vh-match-battle-teams {
     gap: 10px !important;
     flex-wrap: wrap;
+  }
+
+  /* Schedules & Matchday Fixtures Mobile Layout */
+  #viewer-main-mount .vh-fixtures-panel {
+    padding: 18px 14px !important;
+    border-radius: 18px !important;
+  }
+
+  #viewer-main-mount .vh-section-head-row {
+    gap: 10px !important;
+    align-items: center !important;
+  }
+
+  #viewer-main-mount .vh-section-head-row .vh-pill-btn {
+    padding: 8px 14px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  #viewer-main-mount .vh-match-schedule-card {
+    padding: 16px 14px 14px !important;
+    border-radius: 18px !important;
+  }
+
+  #viewer-main-mount .vh-match-battle {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 12px;
+    align-items: stretch;
+    margin: 12px 0 14px;
+  }
+
+  #viewer-main-mount .vh-match-battle .vh-match-divider {
+    display: none !important;
+  }
+
+  #viewer-main-mount .vh-match-battle > .vh-match-team-col:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  #viewer-main-mount .vh-match-battle > .vh-match-team-col:last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  #viewer-main-mount .vh-match-team-col {
+    min-width: 0;
+    padding: 10px 8px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    justify-content: flex-start;
+  }
+
+  #viewer-main-mount .vh-match-team-col .vh-team-badge {
+    width: 52px !important;
+    height: 52px !important;
+    flex-shrink: 0;
+  }
+
+  #viewer-main-mount .vh-match-team-col .vh-team-badge svg {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  #viewer-main-mount .vh-match-team-col > div {
+    max-width: 100%;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  #viewer-main-mount .vh-match-battle > .vh-match-center-col {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+  }
+
+  #viewer-main-mount .vh-match-time-pill {
+    padding: 6px 12px !important;
+    gap: 6px 8px !important;
+    font-size: 11px !important;
+  }
+
+  #viewer-main-mount .vh-match-footer-strip {
+    padding: 6px 8px 6px 12px !important;
+    gap: 8px !important;
+  }
+
+  #viewer-main-mount .vh-shop-banner-controls {
+    width: 100%;
+  }
+
+  #viewer-main-mount .vh-shop-banner-select {
+    flex: 1 1 140px;
+    min-width: 0 !important;
+    width: 100%;
   }
 
   /* Footer */

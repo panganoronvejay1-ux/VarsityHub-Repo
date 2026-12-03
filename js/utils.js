@@ -378,8 +378,8 @@
           </div>
 
           <!-- Top Category Header Row -->
-          <div class="relative z-10 flex items-center justify-between gap-2 mb-2 flex-wrap">
-            <div class="flex items-center gap-2.5 flex-wrap">
+          <div class="vh-match-card-top relative z-10 flex items-start justify-between gap-2 mb-2">
+            <div class="vh-match-card-meta flex items-center gap-2.5 flex-wrap">
               <span class="vh-accent-bar" style="margin-right: 0;"></span>
               <span class="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-white font-sans">
                 ${this.escapeHTML(cat.name)} • ${this.escapeHTML(divDisplay.toUpperCase())}
@@ -388,7 +388,7 @@
                 ${this.escapeHTML(divDisplay)}
               </span>
             </div>
-            <a href="#standings" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white/80 hover:text-white flex items-center justify-center transition-all" title="View Standings" aria-label="View Standings">
+            <a href="#standings" class="vh-match-card-standings-btn w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white/80 hover:text-white flex items-center justify-center transition-all" title="View Standings" aria-label="View Standings">
               ${this.chevronSvg('right')}
             </a>
           </div>
@@ -429,14 +429,14 @@
 
               <!-- Timing Pill Badge -->
               <div class="vh-match-time-pill">
-                <span class="flex items-center gap-1.5">
+                <span class="vh-match-time-item flex items-center gap-1.5">
                   <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
                   </svg>
                   <span>${timeFormatted}</span>
                 </span>
-                <span class="opacity-30">|</span>
-                <span class="flex items-center gap-1.5 uppercase">
+                <span class="vh-match-time-sep opacity-30">|</span>
+                <span class="vh-match-time-item flex items-center gap-1.5 uppercase">
                   <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
                   </svg>
@@ -460,7 +460,7 @@
 
           <!-- Bottom Pill Strip -->
           <div class="vh-match-footer-strip">
-            <div class="flex items-center gap-2.5 text-xs sm:text-sm text-white/90 font-medium truncate">
+            <div class="vh-match-footer-venue flex items-center gap-2.5 text-xs sm:text-sm text-white/90 font-medium truncate">
               <span class="w-6 h-6 rounded-full bg-[#4A7A5D]/20 border border-[#4A7A5D] text-[#C1FBD4] flex items-center justify-center flex-shrink-0" aria-hidden="true">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               </span>
