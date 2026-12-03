@@ -1489,6 +1489,14 @@
               <label class="block text-xs font-bold uppercase tracking-wider text-vh-muted mb-1">Date of Birth *</label>
               <input type="date" name="dateOfBirth" class="vh-input" value="${athlete.dateOfBirth || ''}" required>
             </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-vh-muted mb-1">Portal Email (Optional)</label>
+              <input type="email" name="email" class="vh-input" value="${window.VH.utils.escapeHTML(athlete.email || '')}" placeholder="auto: first.last@student.apex.edu">
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-vh-muted mb-1">Portal Password (Optional)</label>
+              <input type="text" name="passwordHash" class="vh-input font-mono text-xs" value="${window.VH.utils.escapeHTML(athlete.passwordHash || athlete.password || '')}" placeholder="default: athlete2026">
+            </div>
           </div>
         </div>
 
@@ -1999,6 +2007,8 @@
         clearanceState: form.clearanceState.value,
         validUntil: form.validUntil.value,
         injuredUntil: form.injuredUntil.value || null,
+        email: form.email ? form.email.value.trim().toLowerCase() : (athlete.email || ''),
+        passwordHash: form.passwordHash ? form.passwordHash.value.trim() : (athlete.passwordHash || ''),
         stats: {}
       };
 

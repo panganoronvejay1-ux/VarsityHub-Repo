@@ -81,13 +81,101 @@
       } catch (e) { }
     },
 
+    /**
+     * Derives or returns account-based credentials for a student-athlete record.
+     * Supports Admin-configured email/username/password with deterministic fallbacks.
+     */
+    getAthleteAccountInfo: function (athlete, allList) {
+      if (!athlete) {
+        return { username: '', email: '', studentId: '', password: '' };
+      }
+      const roster = Array.isArray(allList)
+        ? allList
+        : ((window.VH.records && window.VH.records.athletes) ? window.VH.records.athletes.list() : [athlete]);
+
+      function baseSlugFor(a) {
+        const raw = ((a.firstName || '') + '.' + (a.lastName || ''))
+          .toLowerCase()
+          .replace(/[^a-z0-9.]/g, '')
+          .replace(/\.+/g, '.')
+          .replace(/^\.+|\.+$/g, '');
+        return raw || String(a.id || 'athlete').toLowerCase();
+      }
+
+      const base = baseSlugFor(athlete);
+      const myIdx = roster.findIndex(x => x && x.id === athlete.id);
+      const hasDupBefore = myIdx > 0 && roster.slice(0, myIdx).some(x => x && baseSlugFor(x) === base);
+      const fallbackUser = hasDupBefore ? `${base}.${athlete.jerseyNo !== undefined ? athlete.jerseyNo : myIdx}` : base;
+
+      const username = (athlete.username && String(athlete.username).trim())
+        ? String(athlete.username).trim().toLowerCase()
+        : fallbackUser;
+      const email = (athlete.email && String(athlete.email).trim())
+        ? String(athlete.email).trim().toLowerCase()
+        : `${username}@student.apex.edu`;
+      const studentId = (athlete.studentId && String(athlete.studentId).trim())
+        ? String(athlete.studentId).trim()
+        : ('STU-' + String(athlete.id || '').replace(/^ath_?/i, '').toUpperCase());
+      const password = (athlete.passwordHash && String(athlete.passwordHash).trim())
+        ? String(athlete.passwordHash).trim()
+        : ((athlete.password && String(athlete.password).trim()) ? String(athlete.password).trim() : 'athlete2026');
+
+      return { username, email, studentId, password };
+    },
+
+    /**
+     * Authenticates a student-athlete by email, username, or student ID + password.
+     * @returns {{ success: boolean, error?: string, athlete?: Object, credentials?: Object }}
+     */
+    authenticate: function (identifier, password) {
+      const idClean = String(identifier || '').trim().toLowerCase();
+      const pwClean = String(password || '').trim();
+      if (!idClean || !pwClean) {
+        return { success: false, error: 'Please enter both your student email/username and password.' };
+      }
+
+      const allAthletes = (window.VH.records && window.VH.records.athletes) ? window.VH.records.athletes.list() : [];
+      for (let i = 0; i < allAthletes.length; i++) {
+        const ath = allAthletes[i];
+        const creds = this.getAthleteAccountInfo(ath, allAthletes);
+        const matchesId =
+          creds.email.toLowerCase() === idClean ||
+          creds.username.toLowerCase() === idClean ||
+          creds.studentId.toLowerCase() === idClean ||
+          String(ath.id || '').toLowerCase() === idClean;
+
+        if (matchesId) {
+          if (creds.password !== pwClean) {
+            return { success: false, error: 'Invalid password for this student-athlete account.' };
+          }
+          return { success: true, athlete: ath, credentials: creds };
+        }
+      }
+
+      return { success: false, error: 'Student-athlete account not found. Verify your email/username or try a Quick Demo profile below.' };
+    },
+
+    togglePasswordVisibility: function () {
+      const passEl = document.getElementById('athlete-login-password');
+      const btn = document.getElementById('btn-athlete-toggle-pw');
+      if (!passEl || !btn) return;
+      if (passEl.type === 'password') {
+        passEl.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        passEl.type = 'password';
+        btn.textContent = 'Show';
+      }
+    },
+
     // =========================================================================
-    // 1. LOGIN VIEW (Single, centered #FFFFFF solid Bento card on #F5F7F5)
+    // 1. LOGIN VIEW (Account-Based Auth + Quick Demo + 6-Digit Verification Code)
     // =========================================================================
     renderLoginView: function (mount) {
       if (window.VH.motion && typeof window.VH.motion.destroyAll === 'function') {
         window.VH.motion.destroyAll();
       }
+      const self = this;
       const categories = window.VH.records.categories.list();
       const allAthletes = window.VH.records.athletes.list();
 
@@ -97,7 +185,7 @@
         allAthletes.find(a => a.categoryId === 'cat_basketball' && a.status === 'Active') || allAthletes[1],
         allAthletes.find(a => a.status === 'Injured') || allAthletes[2],
         allAthletes.find(a => a.clearanceState === 'Pending' || a.clearanceState === 'Rejected') || allAthletes[3]
-      ].filter(Boolean);
+      ].filter((a, idx, arr) => Boolean(a) && arr.findIndex(x => x && x.id === a.id) === idx);
 
       const portalBase = (typeof window.location !== 'undefined' && window.location.pathname && window.location.pathname.includes('/pages/'))
         ? '../index.html'
@@ -105,13 +193,46 @@
       const adminLoginHref = (typeof window.location !== 'undefined' && window.location.pathname && window.location.pathname.includes('/pages/'))
         ? '../admin-login.html'
         : 'admin-login.html';
+      const coachLoginHref = (typeof window.location !== 'undefined' && window.location.pathname && window.location.pathname.includes('/pages/'))
+        ? '../coach-login.html'
+        : 'coach-login.html';
       const assetPrefix = portalBase.startsWith('..') ? '../' : '';
+
+      function renderDemoButtons(list) {
+        const today = new Date().toISOString().split('T')[0];
+        if (!list || list.length === 0) {
+          return '<div class="p-4 text-center text-xs text-vh-muted border border-dashed border-vh-border rounded-xl">No matching student-athlete accounts found.</div>';
+        }
+        return list.map(a => {
+          const clr = window.VH.services.clearance.getClearance(a, today);
+          const cat = categories.find(c => c.id === a.categoryId) || { name: a.categoryId };
+          const creds = self.getAthleteAccountInfo(a, allAthletes);
+          return `
+            <button type="button" class="vh-ap-demo-btn" onclick="window.VH.athlete.quickDemoLogin('${a.id}')">
+              <div style="overflow:hidden; text-overflow:ellipsis; min-width:0; text-align:left;">
+                <div style="font-weight:600; font-size:13px; color:#0B1410;">
+                  ${window.VH.utils.escapeHTML(a.firstName + ' ' + a.lastName)} (#${a.jerseyNo})
+                </div>
+                <div style="font-size:11px; color:#71717A; margin-top:2px;">
+                  ${window.VH.utils.escapeHTML(cat.name)} • ${window.VH.utils.escapeHTML(a.position || 'Varsity')}
+                </div>
+                <div style="font-size:10.5px; color:#14532D; font-family:ui-monospace,monospace; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${window.VH.utils.escapeHTML(creds.email)} • pw: ${window.VH.utils.escapeHTML(creds.password)}
+                </div>
+              </div>
+              <span class="vh-ap-demo-badge ${clr.isCleared ? 'is-cleared' : 'is-hold'}" style="flex-shrink:0;">
+                ${window.VH.utils.escapeHTML(clr.status)}
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
 
       mount.innerHTML = `
         <div class="vh-ap-login-shell" data-vh-pixel-blast data-pb-cell-size="12" data-pb-speed="0.5" data-pb-coverage="1.3">
           <div class="vh-ap-login-wrap">
 
-            <!-- Main Login Card (Two-Canvas Obsidian Hero Header + Minimal Shopify Form) -->
+            <!-- Main Login Card (Account-Based Student Sign In + OTP Security) -->
             <div class="vh-ap-login-card vh-ap-reveal" style="--vh-delay:0ms;">
               <div class="vh-ap-login-hero">
                 <img src="${assetPrefix}assets/featured-stadium-bg.jpg" alt="" aria-hidden="true" class="vh-ap-cover-img" style="opacity:0.32;" onerror="this.style.display='none'">
@@ -122,7 +243,7 @@
                   </div>
                   <h1 class="vh-ap-login-title" data-vh-blur-reveal data-vh-blur="13">Athlete Sign In</h1>
                   <p class="vh-ap-login-subtitle">
-                    Access your medical clearance verification, clinical physique metrics, and season match schedules.
+                    Sign in with your student-athlete portal account to access medical clearances, clinical physique metrics, and schedules.
                   </p>
                 </div>
               </div>
@@ -130,59 +251,67 @@
               <div class="vh-ap-login-body">
                 <form id="form-athlete-login" class="vh-ap-login-form">
                   <div>
-                    <label for="login-category" class="vh-ap-login-label">Sports Category *</label>
-                    <select id="login-category" class="vh-select" required>
-                      ${categories.map(c => `
-                        <option value="${c.id}">${window.VH.utils.escapeHTML(c.name)} (${window.VH.utils.escapeHTML(c.teamName)})</option>
-                      `).join('')}
-                    </select>
+                    <label for="athlete-login-identifier" class="vh-ap-login-label">Student Email, Username, or ID *</label>
+                    <input
+                      type="text"
+                      id="athlete-login-identifier"
+                      name="identifier"
+                      class="vh-input"
+                      placeholder="e.g., jordan.hayes@student.apex.edu or jordan.hayes"
+                      required
+                      autocomplete="username"
+                    >
                   </div>
 
                   <div>
-                    <label for="login-athlete-select" class="vh-ap-login-label">Student-Athlete Identity *</label>
-                    <select id="login-athlete-select" class="vh-select" required></select>
-                    <p class="vh-ap-login-hint">Select your registered varsity roster profile.</p>
+                    <label for="athlete-login-password" class="vh-ap-login-label">Portal Password *</label>
+                    <div class="vh-password-wrap">
+                      <input
+                        type="password"
+                        id="athlete-login-password"
+                        name="password"
+                        class="vh-input"
+                        style="padding-right:64px;"
+                        placeholder="••••••••"
+                        required
+                        autocomplete="current-password"
+                      >
+                      <button type="button" id="btn-athlete-toggle-pw" class="vh-password-toggle" onclick="window.VH.athlete.togglePasswordVisibility()">Show</button>
+                    </div>
+                    <p class="vh-ap-login-hint">Default demo password: <code class="font-mono font-bold">athlete2026</code> (or select a Quick Demo profile below).</p>
                   </div>
 
                   <div id="login-error-box" class="vh-ap-login-error hidden" role="alert"></div>
 
-                  <button type="submit" class="vh-ap-shimmer-btn">
+                  <button type="submit" id="btn-athlete-submit" class="vh-ap-shimmer-btn">
                     <span>Sign In to Dashboard</span>
                     ${window.VH.utils.arrowIcon('right')}
                   </button>
                 </form>
 
-                <div class="vh-ap-login-footer">
+                <div class="vh-ap-login-footer" style="flex-wrap:wrap; gap:10px;">
                   <a href="${portalBase}" class="inline-flex items-center gap-1.5">${window.VH.utils.arrowIcon('left')}<span>Public Portal</span></a>
-                  <a href="${adminLoginHref}" class="inline-flex items-center gap-1.5"><span>Admin Login</span>${window.VH.utils.arrowIcon('right')}</a>
+                  <div class="flex items-center gap-4">
+                    <a href="${coachLoginHref}" class="inline-flex items-center gap-1.5"><span>Coach Login</span>${window.VH.utils.arrowIcon('right')}</a>
+                    <a href="${adminLoginHref}" class="inline-flex items-center gap-1.5"><span>Admin Login</span>${window.VH.utils.arrowIcon('right')}</a>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Quick Demo Roster Selector Card -->
+            <!-- Quick Demo Account Selector Card -->
             <div class="vh-ap-demo-card vh-ap-reveal" style="--vh-delay:90ms;">
-              <span class="vh-ap-demo-heading">Quick Demo Profiles (Test States)</span>
-              <div class="vh-ap-demo-list">
-                ${demoAthletes.map(a => {
-        const today = new Date().toISOString().split('T')[0];
-        const clr = window.VH.services.clearance.getClearance(a, today);
-        const cat = categories.find(c => c.id === a.categoryId) || { name: a.categoryId };
-        return `
-                    <button type="button" class="vh-ap-demo-btn" onclick="window.VH.athlete.quickLogin('${a.id}')">
-                      <div style="overflow:hidden; text-overflow:ellipsis;">
-                        <div style="font-weight:600; font-size:13px; color:#0B1410;">
-                          ${window.VH.utils.escapeHTML(a.firstName + ' ' + a.lastName)} (#${a.jerseyNo})
-                        </div>
-                        <div style="font-size:11px; color:#71717A; margin-top:2px;">
-                          ${window.VH.utils.escapeHTML(cat.name)} • ${window.VH.utils.escapeHTML(a.position || 'Varsity')}
-                        </div>
-                      </div>
-                      <span class="vh-ap-demo-badge ${clr.isCleared ? 'is-cleared' : 'is-hold'}">
-                        ${window.VH.utils.escapeHTML(clr.status)}
-                      </span>
-                    </button>
-                  `;
-      }).join('')}
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <span class="vh-ap-demo-heading" style="margin-bottom:0;">Quick Login Demo (Student Accounts)</span>
+                <button type="button" id="btn-toggle-all-demo-athletes" class="text-[11px] font-bold text-[#14532D] hover:underline" style="background:none; border:none; cursor:pointer;">
+                  Browse All Accounts (${allAthletes.length}) →
+                </button>
+              </div>
+              <div id="athlete-demo-search-wrap" style="display:none; margin-bottom:10px;">
+                <input type="text" id="athlete-demo-search" class="vh-input text-xs" placeholder="Filter by student name, sport, email, or jersey #...">
+              </div>
+              <div class="vh-ap-demo-list" id="athlete-demo-list" style="max-height:320px; overflow-y:auto;">
+                ${renderDemoButtons(demoAthletes)}
               </div>
             </div>
 
@@ -197,66 +326,160 @@
         window.VH.motion.mountPixelBlasts(mount);
       }
 
-      // Dynamic athlete dropdown updater based on selected category
-      const categorySelect = document.getElementById('login-category');
-      const athleteSelect = document.getElementById('login-athlete-select');
+      // Toggle Browse All Accounts & Search
+      let showingAll = false;
+      const toggleAllBtn = document.getElementById('btn-toggle-all-demo-athletes');
+      const searchWrap = document.getElementById('athlete-demo-search-wrap');
+      const searchInput = document.getElementById('athlete-demo-search');
+      const demoListEl = document.getElementById('athlete-demo-list');
 
-      function updateAthleteDropdown(catId) {
-        const catAthletes = allAthletes.filter(a => a.categoryId === catId);
-        if (catAthletes.length === 0) {
-          athleteSelect.innerHTML = '<option value="">No athletes found for this category</option>';
+      if (toggleAllBtn && demoListEl) {
+        toggleAllBtn.addEventListener('click', () => {
+          showingAll = !showingAll;
+          if (showingAll) {
+            toggleAllBtn.textContent = 'Show Top Demo States';
+            if (searchWrap) searchWrap.style.display = 'block';
+            demoListEl.innerHTML = renderDemoButtons(allAthletes);
+            if (searchInput) setTimeout(() => searchInput.focus(), 50);
+          } else {
+            toggleAllBtn.textContent = `Browse All Accounts (${allAthletes.length}) →`;
+            if (searchWrap) searchWrap.style.display = 'none';
+            if (searchInput) searchInput.value = '';
+            demoListEl.innerHTML = renderDemoButtons(demoAthletes);
+          }
+        });
+      }
+
+      if (searchInput && demoListEl) {
+        searchInput.addEventListener('input', (e) => {
+          const q = String(e.target.value || '').trim().toLowerCase();
+          const filtered = allAthletes.filter(a => {
+            const cat = categories.find(c => c.id === a.categoryId);
+            const creds = self.getAthleteAccountInfo(a, allAthletes);
+            const hay = [a.firstName, a.lastName, '#' + a.jerseyNo, a.position, cat ? cat.name : '', creds.email, creds.username, creds.studentId].join(' ').toLowerCase();
+            return !q || hay.includes(q);
+          });
+          demoListEl.innerHTML = renderDemoButtons(filtered);
+        });
+      }
+
+      function resetSubmitButton() {
+        const btn = document.getElementById('btn-athlete-submit');
+        if (!btn) return;
+        btn.disabled = false;
+        btn.innerHTML = `<span>Sign In to Dashboard</span>${window.VH.utils.arrowIcon('right')}`;
+      }
+
+      function startAthleteAuthAndOtp(identifierVal, passwordVal) {
+        const errBox = document.getElementById('login-error-box');
+        const submitBtn = document.getElementById('btn-athlete-submit');
+        const passInput = document.getElementById('athlete-login-password');
+        if (errBox) {
+          errBox.classList.add('hidden');
+          errBox.textContent = '';
+        }
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<span class="vh-btn-spinner"></span><span>Verifying Account...</span>';
+        }
+
+        const res = self.authenticate(identifierVal, passwordVal);
+        if (!res.success || !res.athlete) {
+          const msg = res.error || 'Authentication failed. Please check your credentials.';
+          if (errBox) {
+            errBox.textContent = msg;
+            errBox.classList.remove('hidden');
+          }
+          if (window.VH && window.VH.toast) {
+            window.VH.toast.error('Sign In Failed', msg);
+          }
+          resetSubmitButton();
+          if (passInput) {
+            passInput.value = '';
+            passInput.focus();
+          }
           return;
         }
-        athleteSelect.innerHTML = catAthletes.map(a => `
-          <option value="${a.id}">
-            #${a.jerseyNo} • ${window.VH.utils.escapeHTML(a.firstName + ' ' + a.lastName)} (${a.position})
-          </option>
-        `).join('');
+
+        const athlete = res.athlete;
+        const creds = res.credentials;
+        const cat = categories.find(c => c.id === athlete.categoryId);
+        const summaryHtml = `
+          <div style="background:#F8FAF9; border:1px solid #E2E6E3; border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div style="min-width:0;">
+              <div class="text-xs font-bold text-vh-dark truncate">${window.VH.utils.escapeHTML(athlete.firstName + ' ' + athlete.lastName)} (#${athlete.jerseyNo})</div>
+              <div class="text-[11px] text-vh-muted truncate">${window.VH.utils.escapeHTML(cat ? cat.name : athlete.categoryId)} • ${window.VH.utils.escapeHTML(creds.studentId)}</div>
+            </div>
+            <span class="vh-pill-tag" style="font-size:9px; flex-shrink:0;">ATHLETE</span>
+          </div>
+        `;
+
+        if (window.VH.utils && typeof window.VH.utils.openVerificationCodeModal === 'function') {
+          window.VH.utils.openVerificationCodeModal({
+            email: creds.email,
+            portalLabel: 'VarsityHub Student-Athlete Portal',
+            continueLabel: 'Continue to Athlete Dashboard →',
+            summaryHtml: summaryHtml,
+            onCancel: function () {
+              resetSubmitButton();
+            },
+            onContinue: function () {
+              self.setSession(athlete);
+              if (window.VH && window.VH.toast) {
+                window.VH.toast.success('Welcome Back!', 'Signed in as ' + athlete.firstName + ' ' + athlete.lastName);
+              }
+              self.renderDashboard(athlete, mount);
+            }
+          });
+        } else {
+          self.setSession(athlete);
+          self.renderDashboard(athlete, mount);
+        }
       }
 
-      if (categorySelect && athleteSelect) {
-        categorySelect.addEventListener('change', (e) => {
-          updateAthleteDropdown(e.target.value);
-        });
-        updateAthleteDropdown(categorySelect.value);
-      }
+      self._submitAthleteLoginFlow = startAthleteAuthAndOtp;
 
-      // Handle Form Submit
+      // Handle Account Form Submit
       const form = document.getElementById('form-athlete-login');
       if (form) {
         form.addEventListener('submit', (e) => {
           e.preventDefault();
-          const athleteId = athleteSelect.value;
-          const athlete = allAthletes.find(a => a.id === athleteId);
-
-          if (!athlete) {
-            if (window.VH && window.VH.dialog) {
-              window.VH.dialog.error({
-                title: 'Something went wrong!',
-                message: 'Please select a valid student-athlete profile to authenticate.'
-              });
-            }
-            const errBox = document.getElementById('login-error-box');
-            if (errBox) {
-              errBox.textContent = 'Please select a valid student-athlete record.';
-              errBox.classList.remove('hidden');
-            }
-            return;
-          }
-
-          this.setSession(athlete);
-          if (window.VH && window.VH.toast) {
-            window.VH.toast.success('Welcome Back!', 'Authenticated as ' + athlete.firstName + ' ' + athlete.lastName);
-          }
-          this.renderDashboard(athlete, mount);
+          const idEl = document.getElementById('athlete-login-identifier');
+          const pwEl = document.getElementById('athlete-login-password');
+          startAthleteAuthAndOtp(idEl ? idEl.value : '', pwEl ? pwEl.value : '');
         });
       }
     },
 
     /**
-     * One-click demo login helper
+     * Quick Demo UI launcher: fills the selected athlete's account credentials
+     * and launches account verification + 6-digit OTP modal.
      */
-    quickLogin: function (athleteId) {
+    quickDemoLogin: function (athleteId) {
+      const athlete = window.VH.records.athletes.get(athleteId);
+      if (!athlete) return;
+      const creds = this.getAthleteAccountInfo(athlete);
+      const idEl = document.getElementById('athlete-login-identifier');
+      const pwEl = document.getElementById('athlete-login-password');
+      if (idEl) idEl.value = creds.email;
+      if (pwEl) pwEl.value = creds.password;
+      if (window.VH && window.VH.toast) {
+        window.VH.toast.info('Demo Account Filled', `${athlete.firstName} ${athlete.lastName} (${creds.email})`);
+      }
+      if (typeof this._submitAthleteLoginFlow === 'function') {
+        this._submitAthleteLoginFlow(creds.email, creds.password);
+      } else {
+        this.quickLogin(athleteId);
+      }
+    },
+
+    /**
+     * Direct quick login helper (programmatic / optional interactive OTP)
+     */
+    quickLogin: function (athleteId, opts) {
+      if (opts && opts.interactive && typeof this.quickDemoLogin === 'function') {
+        return this.quickDemoLogin(athleteId);
+      }
       const athlete = window.VH.records.athletes.get(athleteId);
       if (!athlete) return;
       this.setSession(athlete);

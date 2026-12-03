@@ -97,10 +97,10 @@
           <span class="font-bold text-vh-dark">Administrator</span>
           <code class="font-mono font-bold bg-[#EAEFEA] px-2 py-0.5 rounded text-vh-dark">admin / apex2026</code>
         </button>
-        <button type="button" class="vh-login-demo-pill" onclick="fillDemoCredentials('coach', 'coach2026')">
-          <span class="font-bold text-vh-dark">Head Coach</span>
-          <code class="font-mono font-bold bg-[#EAEFEA] px-2 py-0.5 rounded text-vh-dark">coach / coach2026</code>
-        </button>
+        <a href="../coach-login.html" class="vh-login-demo-pill" style="text-decoration:none;">
+          <span class="font-bold text-vh-dark">Coaching Staff</span>
+          <span class="font-bold text-[#14532D]">Personal Coach Login →</span>
+        </a>
       </div>
 
     </div>
@@ -114,6 +114,7 @@
   <!-- Animated Motion Brew OtpCode Demo Security Modal -->
   <div id="login-otp-modal" class="vh-anim-modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-label="Two-Factor Demo Security Verification">
     <div class="vh-otp-card" id="vh-otp-card">
+      <button type="button" class="vh-otp-close-btn" onclick="cancelDemoOtpModal()" aria-label="Cancel verification">✕</button>
       <!-- STAGE 1: OTP CODE INPUT -->
       <div id="vh-otp-entry-view">
         <div class="vh-otp-icon-tile">
@@ -266,8 +267,34 @@
     }
 
     window.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') closePolicyModal();
+      if (e.key === 'Escape') {
+        closePolicyModal();
+        cancelDemoOtpModal();
+      }
     });
+
+    function clearPendingAuthSession() {
+      try {
+        window.sessionStorage.removeItem((window.VH.CONFIG && window.VH.CONFIG.STORAGE_KEYS && window.VH.CONFIG.STORAGE_KEYS.AUTH) || 'vh.v1.auth_session');
+      } catch (e) {}
+      delete window._vh_auth_mem_session;
+    }
+
+    function cancelDemoOtpModal() {
+      const modal = document.getElementById('login-otp-modal');
+      if (!modal || modal.style.display !== 'flex') return;
+      clearInterval(otpCountdownInt);
+      modal.style.display = 'none';
+      if (!otpCompleted) {
+        clearPendingAuthSession();
+        const submitBtn = document.getElementById('btn-login-submit');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('is-saving', 'is-saved');
+          submitBtn.innerHTML = '<span>Sign In to Dashboard →</span>';
+        }
+      }
+    }
 
     function handleLoginSubmit(e) {
       e.preventDefault();
@@ -310,6 +337,7 @@
 
     let otpCountdownInt = null;
     let otpIsVerifying = false;
+    let otpCompleted = false;
 
     function openDemoOtpModal(username) {
       const modal = document.getElementById('login-otp-modal');
@@ -324,6 +352,7 @@
       const realInput = document.getElementById('vh-otp-real-input');
       realInput.value = '';
       otpIsVerifying = false;
+      otpCompleted = false;
       renderOtpBoxes('');
       startOtpCountdown();
 
@@ -422,6 +451,7 @@
 
             setTimeout(() => {
               clearInterval(otpCountdownInt);
+              otpCompleted = true;
               document.getElementById('vh-otp-entry-view').style.display = 'none';
               document.getElementById('vh-otp-verified-view').style.display = 'block';
               const timeEl = document.getElementById('otp-verified-time');

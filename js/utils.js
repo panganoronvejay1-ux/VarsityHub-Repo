@@ -474,6 +474,293 @@
           </div>
         </div>
       `;
+    },
+
+    /**
+     * Shared Motion Brew 6-Digit Verification Code (OTP) Security Modal.
+     * Used across Admin, Coach, and Student-Athlete login flows.
+     * @param {Object} opts
+     */
+    openVerificationCodeModal: function (opts) {
+      const cfg = opts || {};
+      const self = this;
+
+      function maskContact(raw) {
+        const val = String(raw || 'user@apex.edu').trim();
+        if (val.includes('@')) {
+          const parts = val.split('@');
+          const local = parts[0] || 'us';
+          const domain = parts[1] || 'apex.edu';
+          return local.slice(0, Math.min(2, local.length)) + '•••@' + domain;
+        }
+        return (val.slice(0, 2) || 'us') + '•••@apexvarsity.edu';
+      }
+
+      const masked = maskContact(cfg.email || cfg.identifier);
+      const portalLabel = cfg.portalLabel || 'VarsityHub Portal';
+      const continueLabel = cfg.continueLabel || 'Continue to Dashboard →';
+
+      let existing = document.getElementById('vh-shared-otp-modal');
+      if (existing) {
+        if (existing._vhOtpTimer) clearInterval(existing._vhOtpTimer);
+        existing.remove();
+      }
+
+      const backdrop = document.createElement('div');
+      backdrop.id = 'vh-shared-otp-modal';
+      backdrop.className = 'vh-anim-modal-backdrop';
+      backdrop.setAttribute('role', 'dialog');
+      backdrop.setAttribute('aria-modal', 'true');
+      backdrop.setAttribute('aria-label', 'Two-Factor Verification Code');
+      backdrop.style.display = 'flex';
+      backdrop.innerHTML = `
+        <div class="vh-otp-card" id="vh-otp-card">
+          <button type="button" id="vh-otp-close-btn" class="vh-otp-close-btn" aria-label="Cancel verification">✕</button>
+          <!-- STAGE 1: OTP CODE INPUT -->
+          <div id="vh-otp-entry-view">
+            <div class="vh-otp-icon-tile">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            </div>
+            <div class="text-center">
+              <h2 class="text-2xl font-serif font-bold text-vh-dark">Check your email</h2>
+              <p class="text-xs text-vh-muted mt-1">Enter the 6-digit code sent to <strong class="text-vh-dark" id="otp-masked-dest">${self.escapeHTML(masked)}</strong></p>
+              <span class="vh-pill-tag vh-pill-tag--green" style="margin-top:8px; font-size:9px;">DEMO SECURITY: ENTER ANY 6 DIGITS</span>
+            </div>
+
+            <div class="vh-otp-input-wrap" id="vh-otp-click-zone">
+              <input type="text" id="vh-otp-real-input" class="vh-otp-real-input" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" aria-label="6-digit verification code">
+              <div class="vh-otp-group">
+                <div class="vh-otp-box is-current" data-otp-idx="0" style="--i:0"><span class="vh-otp-caret"></span></div>
+                <div class="vh-otp-box" data-otp-idx="1" style="--i:1"></div>
+                <div class="vh-otp-box" data-otp-idx="2" style="--i:2"></div>
+              </div>
+              <div class="vh-otp-sep"></div>
+              <div class="vh-otp-group">
+                <div class="vh-otp-box" data-otp-idx="3" style="--i:3"></div>
+                <div class="vh-otp-box" data-otp-idx="4" style="--i:4"></div>
+                <div class="vh-otp-box" data-otp-idx="5" style="--i:5"></div>
+              </div>
+            </div>
+
+            <div id="vh-otp-status-row" class="text-center text-xs font-bold text-vh-muted" style="min-height:22px; display:flex; align-items:center; justify-content:center; gap:8px;">
+              <span>Type any 6 digits to verify</span>
+            </div>
+
+            <div class="vh-otp-footer-bar">
+              <span id="vh-otp-resend-area">Resend in <strong id="vh-otp-countdown">0:30</strong></span>
+              <button type="button" id="btn-otp-resend" class="hidden text-xs font-bold text-vh-dark hover:underline" style="background:none; border:none; cursor:pointer; display:none; align-items:center; gap:5px;">
+                <svg id="otp-refresh-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.45s ease;"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span>Resend code</span>
+              </button>
+              <span id="vh-otp-resent-msg" class="text-[11px] font-bold text-[#0e8140]" style="display:none;">New code sent</span>
+            </div>
+          </div>
+
+          <!-- STAGE 2: VERIFIED CONFIRMATION -->
+          <div id="vh-otp-verified-view" style="display:none;">
+            <div class="vh-otp-disc-wrap">
+              <div class="vh-otp-halo"></div>
+              <div class="vh-otp-ripple" style="--r:0"></div>
+              <div class="vh-otp-ripple" style="--r:1"></div>
+              <div class="vh-otp-ripple" style="--r:2"></div>
+              <div class="vh-otp-disc">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              </div>
+            </div>
+            <div class="text-center">
+              <h2 class="text-2xl font-serif font-bold text-vh-dark">You're verified</h2>
+              <p class="text-xs text-vh-muted mt-1">Security check passed for ${self.escapeHTML(portalLabel)}</p>
+            </div>
+
+            ${cfg.summaryHtml ? `<div class="mt-3">${cfg.summaryHtml}</div>` : ''}
+
+            <div class="vh-otp-grouped-panel">
+              <div class="vh-otp-panel-row" style="border-bottom:1px solid #E5EBE7; border-radius:14px 14px 0 0;">
+                <div style="min-width:0;">
+                  <div class="text-xs font-bold text-vh-dark truncate" id="otp-verified-dest">${self.escapeHTML(masked)}</div>
+                  <div class="text-[11px] text-vh-muted" id="otp-verified-time">Verified at --:--</div>
+                </div>
+                <span class="vh-pill-tag vh-pill-tag--green" style="font-size:10px;">Verified</span>
+              </div>
+              <div class="vh-otp-panel-row" style="border-radius:0 0 14px 14px;">
+                <div>
+                  <div class="text-xs font-bold text-vh-dark">Remember this device</div>
+                  <div class="text-[11px] text-vh-muted" id="otp-remember-caption">Ask for a code every time</div>
+                </div>
+                <button type="button" id="btn-otp-remember" class="vh-otp-switch" role="switch" aria-checked="false">
+                  <span class="vh-otp-switch-knob"></span>
+                </button>
+              </div>
+            </div>
+
+            <button type="button" id="btn-otp-continue" class="vh-pill-btn" style="width:100%; padding:13px 20px;">
+              <span>${self.escapeHTML(continueLabel)}</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(backdrop);
+
+      let otpIsVerifying = false;
+      let otpCompleted = false;
+      let rememberDevice = false;
+
+      const realInput = backdrop.querySelector('#vh-otp-real-input');
+      const clickZone = backdrop.querySelector('#vh-otp-click-zone');
+      const closeBtn = backdrop.querySelector('#vh-otp-close-btn');
+      const resendBtn = backdrop.querySelector('#btn-otp-resend');
+      const rememberBtn = backdrop.querySelector('#btn-otp-remember');
+      const continueBtn = backdrop.querySelector('#btn-otp-continue');
+      const boxes = backdrop.querySelectorAll('.vh-otp-box');
+
+      function renderBoxes(val) {
+        boxes.forEach(function (box, idx) {
+          const ch = val[idx];
+          box.classList.remove('is-current', 'is-filled', 'is-checking', 'is-success');
+          if (ch) {
+            box.classList.add('is-filled');
+            box.innerHTML = `<span class="vh-otp-digit-pop">${self.escapeHTML(ch)}</span>`;
+          } else if (idx === val.length) {
+            box.classList.add('is-current');
+            box.innerHTML = '<span class="vh-otp-caret"></span>';
+          } else {
+            box.innerHTML = '';
+          }
+        });
+      }
+
+      function startCountdown() {
+        if (backdrop._vhOtpTimer) clearInterval(backdrop._vhOtpTimer);
+        let sec = 30;
+        const area = backdrop.querySelector('#vh-otp-resend-area');
+        const cd = backdrop.querySelector('#vh-otp-countdown');
+        const msg = backdrop.querySelector('#vh-otp-resent-msg');
+        if (area) area.style.display = 'inline';
+        if (resendBtn) resendBtn.style.display = 'none';
+        if (msg) msg.style.display = 'none';
+        if (cd) cd.textContent = '0:30';
+
+        backdrop._vhOtpTimer = setInterval(function () {
+          sec--;
+          if (sec <= 0) {
+            clearInterval(backdrop._vhOtpTimer);
+            if (area) area.style.display = 'none';
+            if (resendBtn) resendBtn.style.display = 'inline-flex';
+          } else if (cd) {
+            cd.textContent = `0:${String(sec).padStart(2, '0')}`;
+          }
+        }, 1000);
+      }
+
+      function cleanupAndCancel() {
+        if (backdrop._vhOtpTimer) clearInterval(backdrop._vhOtpTimer);
+        if (typeof backdrop.remove === 'function') backdrop.remove();
+        else if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+        if (typeof window.removeEventListener === 'function') window.removeEventListener('keydown', onEsc);
+        if (!otpCompleted && typeof cfg.onCancel === 'function') {
+          cfg.onCancel();
+        }
+      }
+
+      function onEsc(ev) {
+        if (ev.key === 'Escape') cleanupAndCancel();
+      }
+      if (typeof window.addEventListener === 'function') window.addEventListener('keydown', onEsc);
+
+      if (closeBtn) closeBtn.onclick = cleanupAndCancel;
+      backdrop.addEventListener('click', function (ev) {
+        if (ev.target === backdrop) cleanupAndCancel();
+      });
+
+      if (clickZone && realInput) {
+        clickZone.onclick = function () { realInput.focus(); };
+      }
+
+      if (resendBtn) {
+        resendBtn.onclick = function () {
+          const icon = backdrop.querySelector('#otp-refresh-icon');
+          const msg = backdrop.querySelector('#vh-otp-resent-msg');
+          if (icon) icon.style.transform = 'rotate(360deg)';
+          if (msg) msg.style.display = 'inline';
+          setTimeout(function () { if (icon) icon.style.transform = 'rotate(0deg)'; }, 450);
+          startCountdown();
+        };
+      }
+
+      if (rememberBtn) {
+        rememberBtn.onclick = function () {
+          rememberDevice = !rememberDevice;
+          rememberBtn.classList.toggle('is-on', rememberDevice);
+          rememberBtn.setAttribute('aria-checked', String(rememberDevice));
+          const cap = backdrop.querySelector('#otp-remember-caption');
+          if (cap) cap.textContent = rememberDevice ? 'No codes here for 30 days' : 'Ask for a code every time';
+        };
+      }
+
+      if (continueBtn) {
+        continueBtn.onclick = function () {
+          if (backdrop._vhOtpTimer) clearInterval(backdrop._vhOtpTimer);
+          if (typeof backdrop.remove === 'function') backdrop.remove();
+          else if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+          if (typeof window.removeEventListener === 'function') window.removeEventListener('keydown', onEsc);
+          if (typeof cfg.onContinue === 'function') {
+            cfg.onContinue({ rememberDevice: rememberDevice });
+          }
+        };
+      }
+
+      if (realInput) {
+        realInput.addEventListener('input', function (e) {
+          if (otpIsVerifying) return;
+          const clean = (e.target.value || '').replace(/\D/g, '').slice(0, 6);
+          e.target.value = clean;
+          renderBoxes(clean);
+
+          if (clean.length === 6) {
+            otpIsVerifying = true;
+            const statusRow = backdrop.querySelector('#vh-otp-status-row');
+            if (statusRow) statusRow.innerHTML = '<span class="vh-btn-spinner" style="border-color:rgba(14,129,64,0.25); border-top-color:#0e8140;"></span><span>Checking code...</span>';
+            boxes.forEach(function (b) { b.classList.add('is-checking'); });
+
+            setTimeout(function () {
+              boxes.forEach(function (b, idx) {
+                setTimeout(function () {
+                  b.classList.remove('is-checking');
+                  b.classList.add('is-success');
+                }, idx * 65);
+              });
+
+              setTimeout(function () {
+                if (backdrop._vhOtpTimer) clearInterval(backdrop._vhOtpTimer);
+                otpCompleted = true;
+                const entryView = backdrop.querySelector('#vh-otp-entry-view');
+                const verifiedView = backdrop.querySelector('#vh-otp-verified-view');
+                if (entryView) entryView.style.display = 'none';
+                if (verifiedView) verifiedView.style.display = 'block';
+                const timeEl = backdrop.querySelector('#otp-verified-time');
+                if (timeEl) timeEl.textContent = 'Verified at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                if (window.VH && window.VH.toast) {
+                  window.VH.toast.success('Verified!', 'Two-factor demo check passed.');
+                }
+                if (typeof cfg.onVerified === 'function') {
+                  cfg.onVerified({ rememberDevice: rememberDevice });
+                }
+                if (continueBtn && typeof continueBtn.focus === 'function') {
+                  setTimeout(function () { continueBtn.focus(); }, 60);
+                }
+              }, 520);
+            }, 700);
+          }
+        });
+        setTimeout(function () { realInput.focus(); }, 120);
+      }
+
+      startCountdown();
+
+      return {
+        close: cleanupAndCancel
+      };
     }
   };
 

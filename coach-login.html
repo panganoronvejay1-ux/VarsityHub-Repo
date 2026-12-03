@@ -280,22 +280,80 @@
       }).join('');
     }
 
+    function resetCoachSubmitBtn() {
+      const submitBtn = document.getElementById('btn-coach-submit');
+      if (!submitBtn) return;
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<span>Sign In to Coach Portal</span><span class="vh-btn-arrow-badge" aria-hidden="true"><svg class="vh-btn-chevron-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9.5 7 14.5 12 9.5 17"/></svg></span>';
+    }
+
+    function clearPendingCoachSession() {
+      try { window.sessionStorage.removeItem((window.VH.CONFIG && window.VH.CONFIG.STORAGE_KEYS && window.VH.CONFIG.STORAGE_KEYS.AUTH) || 'vh.v1.auth_session'); } catch (e) {}
+      delete window._vh_auth_mem_session;
+    }
+
     function handleCoachAuth(username, password) {
       const err = document.getElementById('coach-login-error');
+      const submitBtn = document.getElementById('btn-coach-submit');
       if (err) err.classList.add('hidden');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="vh-btn-spinner"></span><span>Verifying...</span>';
+      }
+
       const res = window.VH.auth.login(username, password);
       if (!res.success) {
         if (err) {
           err.textContent = res.error;
           err.classList.remove('hidden');
         }
+        if (window.VH && window.VH.toast) {
+          window.VH.toast.error('Error!', res.error || 'Authentication failed.');
+        }
+        resetCoachSubmitBtn();
         return;
       }
-      if (res.user.role === 'admin') {
-        window.location.href = 'admin.html';
-        return;
+
+      const categories = window.VH.records && window.VH.records.categories ? window.VH.records.categories.list() : [];
+      const assignments = window.VH.rbac ? window.VH.rbac.getCoachAssignments(res.user.userId) : [];
+      const teamLabels = assignments.map(a => {
+        const cat = categories.find(ct => ct.id === a.categoryId);
+        const divTag = a.divisionId && a.divisionId !== 'All' ? ` (${a.divisionId})` : '';
+        return (cat ? cat.name : a.categoryId) + divTag;
+      });
+      const targetUrl = res.user.role === 'admin' ? 'pages/admin.html' : 'coach.html';
+      const rankLabel = res.user.role === 'admin'
+        ? 'ADMIN'
+        : (res.user.coachRank === 'assistant' ? 'ASSISTANT COACH' : 'HEAD COACH');
+      const esc = window.VH.utils.escapeHTML;
+
+      const summaryHtml = `
+        <div style="background:#F8FAF9; border:1px solid #E2E6E3; border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div style="min-width:0;">
+            <div class="text-xs font-bold text-vh-dark truncate">${esc(res.user.fullName || res.user.username || 'Coach')}</div>
+            <div class="text-[11px] text-vh-muted truncate">${esc(teamLabels.join(', ') || 'Varsity Coaching Staff')}</div>
+          </div>
+          <span class="vh-pill-tag" style="font-size:9px; flex-shrink:0;">${rankLabel}</span>
+        </div>
+      `;
+
+      if (window.VH.utils && typeof window.VH.utils.openVerificationCodeModal === 'function') {
+        window.VH.utils.openVerificationCodeModal({
+          email: res.user.email || res.user.username,
+          portalLabel: 'VarsityHub Coaching Portal',
+          continueLabel: res.user.role === 'admin' ? 'Continue to Admin Console →' : 'Continue to Coach Portal →',
+          summaryHtml: summaryHtml,
+          onCancel: function () {
+            clearPendingCoachSession();
+            resetCoachSubmitBtn();
+          },
+          onContinue: function () {
+            window.location.href = targetUrl;
+          }
+        });
+      } else {
+        openCoachVerifyModal(res.user);
       }
-      openCoachVerifyModal(res.user);
     }
 
     ['coach-verify-modal', 'coach-directory-modal', 'coach-policy-modal'].forEach(id => {
