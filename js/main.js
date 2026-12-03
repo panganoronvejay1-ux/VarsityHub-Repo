@@ -215,10 +215,14 @@
         }
       });
       if (typeof window.addEventListener === 'function') {
+        let storageTimer = null;
         window.addEventListener('storage', function(ev) {
           if (!ev || !ev.key || ev.key.startsWith('vh.v1.')) {
-            const mount = document.getElementById('viewer-main-mount');
-            if (mount) self.renderView(currentView, mount);
+            if (storageTimer) clearTimeout(storageTimer);
+            storageTimer = setTimeout(function() {
+              const mount = document.getElementById('viewer-main-mount');
+              if (mount) self.renderView(currentView, mount);
+            }, 180);
           }
         });
       }
@@ -392,7 +396,7 @@
                 <img
                   src="${window.VH.utils.escapeHTML(hasPhoto ? a.photo : fallbackSportPhoto)}"
                   alt="${window.VH.utils.escapeHTML(fullName)}"
-                  onerror="this.src='assets/hero-athletes.jpg'"
+                  onerror="this.onerror=null; this.src='assets/hero-athletes.jpg'"
                 >
                 <div class="vh-feat-media-fade" aria-hidden="true"></div>
               </div>
@@ -578,7 +582,7 @@
                   src="assets/team-huddle.jpg"
                   alt="View all sports category"
                   class="vh-adidas-cat-img"
-                  onerror="this.src='assets/hero-athletes.jpg'"
+                  onerror="this.onerror=null; this.src='assets/hero-athletes.jpg'"
                 >
                 <div class="vh-adidas-cat-scrim" aria-hidden="true"></div>
 
@@ -616,7 +620,7 @@
                     src="assets/merch-apparel.jpg"
                     alt="University Sport Merch"
                     class="vh-adidas-cat-img"
-                    onerror="this.src='assets/hero-athletes.jpg'"
+                    onerror="this.onerror=null; this.src='assets/hero-athletes.jpg'"
                   >
                   <div class="vh-adidas-cat-scrim" aria-hidden="true"></div>
 
@@ -653,7 +657,7 @@
                     src="assets/stadium-facility.jpg"
                     alt="Home Venues for Home games"
                     class="vh-adidas-cat-img"
-                    onerror="this.src='assets/stadium-night.jpg'"
+                    onerror="this.onerror=null; this.src='assets/stadium-night.jpg'"
                   >
                   <div class="vh-adidas-cat-scrim" aria-hidden="true"></div>
 
@@ -690,7 +694,7 @@
                 alt=""
                 aria-hidden="true"
                 class="vh-dark-showcase-bg"
-                onerror="this.src='assets/stadium-night.jpg'"
+                onerror="this.onerror=null; this.src='assets/stadium-night.jpg'"
               >
               <div class="vh-dark-showcase-scrim" aria-hidden="true"></div>
               <div class="vh-viewer-contained relative z-10">
@@ -829,7 +833,7 @@
                           alt="${window.VH.utils.escapeHTML(item.title)}" 
                           loading="lazy"
                           decoding="async"
-                          onerror="this.src='assets/news-basketball.jpg'"
+                          onerror="this.onerror=null; this.src='assets/news-basketball.jpg'"
                         >
                         <div class="overflow-hidden flex-1 flex flex-col justify-center">
                           <div class="flex items-center gap-2 mb-1">
@@ -1168,7 +1172,7 @@
                       class="vh-news-thumb"
                       loading="lazy"
                       decoding="async"
-                      onerror="this.src='assets/news-basketball.jpg'"
+                      onerror="this.onerror=null; this.src='assets/news-basketball.jpg'"
                     >
                     <div class="vh-news-date-badge">
                       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -2008,7 +2012,7 @@
               alt="${window.VH.utils.escapeHTML(article.title)}" 
               class="w-full h-full object-cover filter grayscale contrast-110"
               decoding="async"
-              onerror="this.src='assets/news-basketball.jpg'"
+              onerror="this.onerror=null; this.src='assets/news-basketball.jpg'"
             >
             <div class="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 text-white text-[11px] font-bold backdrop-blur-sm">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>

@@ -393,7 +393,7 @@
             <!-- 1. FULL-WIDTH OBSIDIAN PROFILE BANNER + MINIMAL IDENTITY BAR -->
             <header class="vh-ap-header-card vh-ap-reveal" style="--vh-delay:30ms;">
               <div class="vh-ap-cover">
-                <img src="${coverImg}" alt="${window.VH.utils.escapeHTML(category.name)}" class="vh-ap-cover-img" onerror="this.src='${assetPrefix}assets/featured-stadium-bg.jpg'">
+                <img src="${coverImg}" alt="${window.VH.utils.escapeHTML(category.name)}" class="vh-ap-cover-img" onerror="this.onerror=null; this.src='${assetPrefix}assets/featured-stadium-bg.jpg'">
                 <span class="vh-pill-tag" style="position:relative; z-index:3; background:rgba(212,249,224,0.14); color:#C1FBD4; border-color:rgba(193,251,212,0.3);">
                   ${window.VH.utils.escapeHTML(category.name)} • #${athlete.jerseyNo}
                 </span>
@@ -1080,7 +1080,11 @@
     bindCrossTabRefresh: function (athleteId, mount) {
       if (this._crossTabBound) return;
       this._crossTabBound = true;
+      let lastRefreshAt = 0;
       const refreshIfActive = () => {
+        const now = Date.now();
+        if (now - lastRefreshAt < 800) return;
+        lastRefreshAt = now;
         const sess = this.getSession();
         const root = document.getElementById('athlete-app-root');
         if (!sess || !sess.athleteId || !root) return;

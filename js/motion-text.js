@@ -382,9 +382,36 @@
   /**
    * Dual-buffer native <video> playlist controller.
    * Plays each WebM clip cleanly once (ended event), preloads the next clip
-   * into the inactive buffer for zero-gap handoff, and loops back to Scene 1
-   * after the final scene completes.
+   * into the inactive buffer for zero-gap handoff, caches each clip in memory
+   * as an object URL so looping never re-hits the CDN, pauses when hidden,
+   * and trips an error circuit-breaker if clips fail to load.
    */
+  const heroVideoBlobCache = {};
+  const heroVideoBlobPending = {};
+
+  function getCachedVideoUrl(rawSrc) {
+    return heroVideoBlobCache[rawSrc] || rawSrc;
+  }
+
+  function ensureVideoCached(rawSrc) {
+    if (!rawSrc || heroVideoBlobCache[rawSrc] || heroVideoBlobPending[rawSrc]) return;
+    if (typeof window.fetch !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return;
+    heroVideoBlobPending[rawSrc] = true;
+    try {
+      window.fetch(rawSrc, { cache: 'force-cache' })
+        .then(function(res) { return res && res.ok ? res.blob() : null; })
+        .then(function(blob) {
+          if (blob) {
+            heroVideoBlobCache[rawSrc] = URL.createObjectURL(blob);
+          }
+        })
+        .catch(function() {})
+        .finally(function() { delete heroVideoBlobPending[rawSrc]; });
+    } catch (_) {
+      delete heroVideoBlobPending[rawSrc];
+    }
+  }
+
   function mountHeroVideoPlaylist(stageEl, opts) {
     if (!stageEl) return null;
     const config = opts || {};
@@ -396,6 +423,8 @@
     let activeIdx = 0;
     let activeBuf = 0;
     let isDisposed = false;
+    let errorCount = 0;
+    const failedSrcs = {};
     const listeners = [];
 
     function updateBadge(idx) {
@@ -405,6 +434,7 @@
 
     function safePlay(vid) {
       if (!vid || typeof vid.play !== 'function') return;
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const p = vid.play();
         if (p && typeof p.catch === 'function') p.catch(function() {});
@@ -413,10 +443,14 @@
 
     function preloadBuffer(bufIdx, sceneIdx) {
       const vid = videos[bufIdx];
-      if (!vid) return;
-      const targetSrc = srcs[sceneIdx];
-      if (vid.getAttribute('src') !== targetSrc) {
-        vid.setAttribute('src', targetSrc);
+      if (!vid || isDisposed) return;
+      const rawSrc = srcs[sceneIdx];
+      if (!rawSrc || failedSrcs[rawSrc]) return;
+      const resolvedSrc = getCachedVideoUrl(rawSrc);
+      ensureVideoCached(rawSrc);
+      vid.setAttribute('data-raw-src', rawSrc);
+      if (vid.getAttribute('src') !== resolvedSrc) {
+        vid.setAttribute('src', resolvedSrc);
         if (typeof vid.load === 'function') {
           try { vid.load(); } catch (_) {}
         }
@@ -427,7 +461,21 @@
     function advanceTo(nextSceneIdx, initial) {
       if (isDisposed) return;
       activeIdx = ((nextSceneIdx % srcs.length) + srcs.length) % srcs.length;
+      if (failedSrcs[srcs[activeIdx]]) {
+        const fallbackIdx = srcs.findIndex(function(s) { return !failedSrcs[s]; });
+        if (fallbackIdx === -1) {
+          isDisposed = true;
+          for (let v = 0; v < videos.length; v++) {
+            try { videos[v].style.display = 'none'; } catch (_) {}
+          }
+          return;
+        }
+        activeIdx = fallbackIdx;
+      }
       const upcomingIdx = (activeIdx + 1) % srcs.length;
+      const rawActive = srcs[activeIdx];
+      const resolvedActive = getCachedVideoUrl(rawActive);
+      ensureVideoCached(rawActive);
 
       if (videos.length >= 2) {
         const nextBuf = initial ? 0 : (1 - activeBuf);
@@ -435,8 +483,9 @@
         const activeVid = videos[nextBuf];
         const idleVid = videos[prevBuf];
 
-        if (activeVid.getAttribute('src') !== srcs[activeIdx]) {
-          activeVid.setAttribute('src', srcs[activeIdx]);
+        activeVid.setAttribute('data-raw-src', rawActive);
+        if (activeVid.getAttribute('src') !== resolvedActive) {
+          activeVid.setAttribute('src', resolvedActive);
           if (typeof activeVid.load === 'function') {
             try { activeVid.load(); } catch (_) {}
           }
@@ -452,14 +501,17 @@
         activeBuf = nextBuf;
         safePlay(activeVid);
 
-        if (srcs.length > 1) {
+        if (srcs.length > 1 && !failedSrcs[srcs[upcomingIdx]]) {
           preloadBuffer(1 - nextBuf, upcomingIdx);
         }
       } else if (videos.length === 1) {
         const onlyVid = videos[0];
-        onlyVid.setAttribute('src', srcs[activeIdx]);
-        if (typeof onlyVid.load === 'function') {
-          try { onlyVid.load(); } catch (_) {}
+        onlyVid.setAttribute('data-raw-src', rawActive);
+        if (onlyVid.getAttribute('src') !== resolvedActive) {
+          onlyVid.setAttribute('src', resolvedActive);
+          if (typeof onlyVid.load === 'function') {
+            try { onlyVid.load(); } catch (_) {}
+          }
         }
         onlyVid.classList.add('is-active');
         safePlay(onlyVid);
@@ -474,8 +526,23 @@
         advanceTo((activeIdx + 1) % srcs.length, false);
       };
       const onError = function() {
-        if (isDisposed || bufIdx !== activeBuf) return;
-        if (srcs.length > 1) advanceTo((activeIdx + 1) % srcs.length, false);
+        if (isDisposed) return;
+        const failedRaw = vid.getAttribute('data-raw-src') || srcs[activeIdx] || '';
+        if (failedRaw) failedSrcs[failedRaw] = true;
+        errorCount += 1;
+        if (errorCount >= srcs.length || Object.keys(failedSrcs).length >= srcs.length) {
+          isDisposed = true;
+          for (let v = 0; v < videos.length; v++) {
+            try {
+              if (typeof videos[v].pause === 'function') videos[v].pause();
+              videos[v].style.display = 'none';
+            } catch (_) {}
+          }
+          return;
+        }
+        if (bufIdx === activeBuf && srcs.length > 1) {
+          advanceTo((activeIdx + 1) % srcs.length, false);
+        }
       };
       vid.addEventListener('ended', onEnded);
       vid.addEventListener('error', onError);
@@ -483,6 +550,27 @@
         if (typeof vid.removeEventListener === 'function') {
           vid.removeEventListener('ended', onEnded);
           vid.removeEventListener('error', onError);
+        }
+      });
+    }
+
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      const onVisChange = function() {
+        if (isDisposed) return;
+        const activeVid = videos[activeBuf];
+        if (!activeVid) return;
+        if (document.hidden) {
+          if (typeof activeVid.pause === 'function') {
+            try { activeVid.pause(); } catch (_) {}
+          }
+        } else {
+          safePlay(activeVid);
+        }
+      };
+      document.addEventListener('visibilitychange', onVisChange);
+      listeners.push(function() {
+        if (typeof document.removeEventListener === 'function') {
+          document.removeEventListener('visibilitychange', onVisChange);
         }
       });
     }
@@ -2343,7 +2431,7 @@
       '<article class="vh-tmc-card" tabindex="0" aria-label="' + esc(name) + ', ' + esc(role) + '">' +
         '<div class="vh-tmc-photo-stage">' +
           '<div class="vh-tmc-photo-box">' +
-            '<img src="' + esc(photo) + '" alt="' + esc(name) + '" class="vh-tmc-photo-img" onerror="this.src=\'assets/hero-athletes.jpg\'">' +
+            '<img src="' + esc(photo) + '" alt="' + esc(name) + '" class="vh-tmc-photo-img" onerror="this.onerror=null; this.src=\'assets/hero-athletes.jpg\'">' +
             '<canvas class="vh-tmc-fire-canvas" aria-hidden="true"></canvas>' +
             '<div class="vh-tmc-shine" aria-hidden="true"></div>' +
           '</div>' +

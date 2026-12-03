@@ -128,7 +128,11 @@
     bindCrossTabRefresh: function() {
       if (this._crossTabBound || typeof window.addEventListener !== 'function') return;
       this._crossTabBound = true;
+      let lastRefreshAt = 0;
       const refreshModule = () => {
+        const now = Date.now();
+        if (now - lastRefreshAt < 800) return;
+        lastRefreshAt = now;
         const user = window.VH.auth ? window.VH.auth.getUser() : null;
         if (!user || user.role !== 'coach') return;
         const mount = document.getElementById('coach-main-mount');

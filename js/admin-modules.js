@@ -2426,7 +2426,7 @@
                       src="${cat.image || 'assets/news-basketball.jpg'}" 
                       alt="${window.VH.utils.escapeHTML(cat.name)}" 
                       class="absolute inset-0 w-full h-full object-cover opacity-25 filter contrast-125"
-                      onerror="this.src='assets/hero-athletes.jpg'"
+                      onerror="this.onerror=null; this.src='assets/hero-athletes.jpg'"
                     >
                     <div class="absolute inset-0" style="background: ${cat.gradient || 'linear-gradient(145deg, rgba(30, 58, 42, 0.88) 0%, rgba(13, 24, 18, 0.95) 100%)'};"></div>
                     <div class="absolute inset-0 p-3.5 flex flex-col justify-between z-10 text-white">
@@ -2617,7 +2617,7 @@
         <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-[#F9FAF9] border border-vh-border">
           <span class="text-[10px] font-bold uppercase tracking-wider text-vh-muted mb-2">Live Public Card Preview</span>
           <div class="w-32 h-32 vh-sport-card" id="cat-preview-card" style="background: ${currentGradient};">
-            <img id="cat-preview-img" src="${currentImage}" class="vh-sport-card-bg" alt="Preview" onerror="this.src='assets/hero-athletes.jpg'">
+            <img id="cat-preview-img" src="${currentImage}" class="vh-sport-card-bg" alt="Preview" onerror="this.onerror=null; this.src='assets/hero-athletes.jpg'">
             <div class="vh-sport-card-overlay" id="cat-preview-overlay" style="background: ${currentGradient};"></div>
             <div class="vh-sport-card-content">
               <div class="vh-sport-card-icon" id="cat-preview-icon">
@@ -4128,7 +4128,7 @@
             src="${item.image || 'assets/news-basketball.jpg'}"
             alt="${window.VH.utils.escapeHTML(item.title)}"
             class="vh-admin-news-thumb"
-            onerror="this.src='assets/news-basketball.jpg'"
+            onerror="this.onerror=null; this.src='assets/news-basketball.jpg'"
           >
           <div class="space-y-1.5 flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
@@ -4328,7 +4328,7 @@
           </div>
         </div>
         <div class="p-4 rounded-2xl bg-[#F9FAF9] border border-vh-border-subtle flex items-center gap-5">
-          <img id="news-img-preview" src="${item.image || 'assets/news-basketball.jpg'}" alt="Preview" class="w-32 h-20 rounded-xl object-cover border border-vh-border filter grayscale contrast-110" onerror="this.src='assets/news-basketball.jpg'">
+          <img id="news-img-preview" src="${item.image || 'assets/news-basketball.jpg'}" alt="Preview" class="w-32 h-20 rounded-xl object-cover border border-vh-border filter grayscale contrast-110" onerror="this.onerror=null; this.src='assets/news-basketball.jpg'">
           <div class="text-xs text-vh-muted">
             <span class="font-bold text-vh-dark block mb-0.5">Editorial Photo Preview</span>
             High contrast photography formatted for 3-column news cards.
