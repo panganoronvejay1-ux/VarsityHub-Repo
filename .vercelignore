@@ -1,0 +1,11 @@
+# Exclude internal documentation, test runners, and editor/scratch artifacts from Vercel deployments
+DESIGN.md
+tests.html
+pages/tests.html
+scratch/
+.vscode/
+.git/
+.gitignore
+*.log
+.DS_Store
+Thumbs.db

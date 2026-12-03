@@ -11577,3 +11577,15 @@ body {
 .vh-logo-pinwheel:has(.vh-official-logo-img):hover {
   transform: scale(1.06);
 }
+
+/* ==================================================
+   42. Media Asset Drag & Selection Protection
+   ================================================== */
+img,
+video,
+.vh-official-logo-img,
+.vh-shop-hero-video {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}

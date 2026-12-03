@@ -1,0 +1,11 @@
+User-agent: *
+Disallow: /assets/
+Disallow: /js/
+Disallow: /css/
+Disallow: /scratch/
+Disallow: /DESIGN.md
+Disallow: /tests.html
+Disallow: /pages/tests.html
+Disallow: /admin.html
+Disallow: /pages/admin.html
+Disallow: /coach.html

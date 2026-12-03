@@ -1288,4 +1288,20 @@
     });
   }
 
+  // Non-destructive media asset protection (blocks right-click Save & drag-export on IMG/VIDEO/CANVAS only)
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('contextmenu', function (e) {
+      const tag = e && e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'IMG' || tag === 'VIDEO' || tag === 'CANVAS') {
+        e.preventDefault();
+      }
+    });
+    document.addEventListener('dragstart', function (e) {
+      const tag = e && e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'IMG' || tag === 'VIDEO') {
+        e.preventDefault();
+      }
+    });
+  }
+
 })(window);
