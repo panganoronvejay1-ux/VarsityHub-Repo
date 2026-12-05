@@ -31,12 +31,12 @@
     { id: 'mailbox', label: 'Admin Mailbox', icon: '✉️', desc: 'Review athlete medical clearance applications, coach schedules, and reports', section: 'core', note: 'Approvals & clearance inbox' },
     { id: 'viewer-page', label: 'Manage ViewerPage', icon: '🌐', desc: 'Institutional hero banners, headlines, and navigation items', section: 'core', note: 'Hero banners & nav branding' },
     { id: 'featured-players', label: 'Manage Featured Players', icon: '⭐', desc: 'Select roster athletes by category, highlight game performance, and manage homepage carousel', section: 'core', badge: 'New', isNew: true, note: 'Homepage carousel spotlight' },
-    { id: 'people', label: 'Players & Coaches', icon: '👥', desc: 'Roster records with auto-calculating BMI and clearance audits', section: 'roster', inGroup: true, badge: '24', note: 'Squad directory & BMI audits' },
-    { id: 'categories', label: 'Categories', icon: '🏅', desc: 'Sport disciplines, team names, and gender divisions', section: 'roster', inGroup: true, badge: '6', note: 'Disciplines & team names' },
+    { id: 'people', label: 'Players & Coaches', icon: '👥', desc: 'Roster records with auto-calculating BMI and clearance audits', section: 'roster', inGroup: true, dynamicBadge: true, note: 'Squad directory & BMI audits' },
+    { id: 'categories', label: 'Categories', icon: '🏅', desc: 'Sport disciplines, team names, and gender divisions', section: 'roster', inGroup: true, dynamicBadge: true, note: 'Disciplines & team names' },
     { id: 'ranks', label: 'Ranks & Standings', icon: '🏆', desc: 'Conference positions, points, differentials, and manual overrides', section: 'roster', inGroup: true, note: 'Standings & differentials' },
     { id: 'manage-teams', label: '↳ Manage Teams', icon: '🛡️', desc: 'Add/edit teams in conference standings and upload team logos for schedules', section: 'roster', inGroup: true, note: 'Standings teams & team logos' },
     { id: 'stats', label: 'Stats Configuration', icon: '📈', desc: 'Category-driven dynamic metric definitions and formulas', section: 'roster', inGroup: true, note: 'Dynamic metric formulas' },
-    { id: 'schedules', label: 'Game Schedules', icon: '📅', desc: 'Upcoming fixtures, match venues, and completed game scores', section: 'ops', badge: '4', note: 'Fixtures & game scores' },
+    { id: 'schedules', label: 'Game Schedules', icon: '📅', desc: 'Upcoming fixtures, match venues, and completed game scores', section: 'ops', dynamicBadge: true, note: 'Fixtures & game scores' },
     { id: 'news', label: 'News & Press', icon: '📰', desc: 'Publish, edit, and curate varsity announcements, match recaps, and medical directives', section: 'ops', note: 'Curate varsity news & recaps' },
     { id: 'coach-accounts', label: 'Coach Accounts', icon: '🔑', desc: 'Manage coach accounts, sport/division assignments, and access', section: 'ops', note: 'Personal coach logins & scoping' },
     { id: 'announcements', label: 'Coach Announcements', icon: '📣', desc: 'Send one-way directives to coaches and track acknowledgements', section: 'ops', note: 'Admin-to-coach broadcasts' },
@@ -325,7 +325,7 @@
               >
                 <span class="vh-mobile-icon flex items-center justify-center">
                   ${SVG_ICONS[m.id] || ''}
-                  ${m.isNew ? '<span class="vh-nav-ink-dot is-green" style="opacity:1;transform:scale(1);"></span>' : (m.badge ? '<span class="vh-nav-ink-dot" style="opacity:1;transform:scale(1);"></span>' : '')}
+                  ${m.isNew ? '<span class="vh-nav-ink-dot is-green" style="opacity:1;transform:scale(1);"></span>' : ((m.dynamicBadge ? this.getDynamicBadgeCount(m.id) > 0 : m.badge) ? '<span class="vh-nav-ink-dot" style="opacity:1;transform:scale(1);"></span>' : '')}
                 </span>
                 <span class="vh-mobile-label">${m.label.split(' ')[0]}</span>
               </a>
@@ -364,6 +364,34 @@
       this.updateActivePill(currentModule);
     },
 
+    getDynamicBadgeCount: function (modId) {
+      if (!window.VH || !window.VH.records) return null;
+      if (modId === 'people') {
+        const aLen = window.VH.records.athletes ? window.VH.records.athletes.list().length : 0;
+        const cLen = window.VH.records.coaches ? window.VH.records.coaches.list().length : 0;
+        return aLen + cLen;
+      }
+      if (modId === 'categories') {
+        return window.VH.records.categories ? window.VH.records.categories.list().length : 0;
+      }
+      if (modId === 'schedules') {
+        return window.VH.records.games ? window.VH.records.games.list().length : 0;
+      }
+      return null;
+    },
+
+    refreshSidebarBadges: function () {
+      const self = this;
+      MODULES.forEach(function (m) {
+        if (!m.dynamicBadge) return;
+        const el = document.getElementById('vh-nav-badge-' + m.id);
+        if (!el) return;
+        const cnt = self.getDynamicBadgeCount(m.id);
+        el.textContent = String(cnt !== null ? cnt : 0);
+        el.style.display = cnt > 0 ? '' : 'none';
+      });
+    },
+
     /**
      * Helper to render single nav link row
      */
@@ -377,11 +405,15 @@
         ? window.VH.coachOps.getUnreadAdminReportCount()
         : 0;
       const mailboxUnread = clearanceUnread + coachReportUnread;
+      const dynCount = m.dynamicBadge ? this.getDynamicBadgeCount(m.id) : null;
+      const hasCountBadge = m.dynamicBadge ? (dynCount !== null && dynCount > 0) : Boolean(m.badge);
       const badgeMarkup = m.id === 'mailbox'
         ? '<span id="vh-admin-mailbox-badge" class="vh-nav-count-badge" style="' + (mailboxUnread > 0 ? 'background:#14532D; color:#FFFFFF;' : 'display:none;') + '">' + mailboxUnread + '</span>'
         : (m.isNew
           ? '<span class="vh-nav-new-tag">New</span>'
-          : (m.badge ? '<span class="vh-nav-count-badge">' + m.badge + '</span>' : ''));
+          : (m.dynamicBadge
+            ? `<span id="vh-nav-badge-${m.id}" class="vh-nav-count-badge" style="${dynCount > 0 ? '' : 'display:none;'}">${dynCount || 0}</span>`
+            : (m.badge ? '<span class="vh-nav-count-badge">' + m.badge + '</span>' : '')));
       const dotClass = m.isNew ? 'vh-nav-ink-dot is-green' : 'vh-nav-ink-dot';
 
       return `
@@ -396,7 +428,7 @@
         >
           <div class="vh-nav-icon-slot">
             ${svg}
-            ${(m.badge || m.isNew) ? `<span class="${dotClass}"></span>` : ''}
+            ${(hasCountBadge || m.isNew) ? `<span class="${dotClass}"></span>` : ''}
           </div>
           <div class="vh-nav-label-wrap">
             <span class="truncate">${m.label}</span>
@@ -700,6 +732,10 @@
       const descEl = document.getElementById('workspace-desc');
       if (titleEl) titleEl.textContent = mod.label;
       if (descEl) descEl.textContent = mod.desc;
+
+      if (typeof this.refreshSidebarBadges === 'function') {
+        this.refreshSidebarBadges();
+      }
 
       this.loadModule(mod.id);
     },
@@ -1052,9 +1088,10 @@
         games: s.games
       }));
       const minRoster = rangeCols.length ? Math.min(...rangeCols.map(c => c.low)) : 0;
-      const maxRoster = rangeCols.length ? Math.max(...rangeCols.map(c => c.high), 1) : 1;
+      const maxRoster = rangeCols.length ? Math.max(...rangeCols.map(c => c.high)) : 0;
+      const rangeScaleMax = Math.max(1, maxRoster);
       const avgRoster = rangeCols.length ? Math.round(athletes.length / rangeCols.length) : 0;
-      const avgPctPos = maxRoster > 0 ? Math.max(10, Math.min(88, Math.round((avgRoster / maxRoster) * 100))) : 50;
+      const avgPctPos = rangeScaleMax > 0 ? Math.max(10, Math.min(88, Math.round((avgRoster / rangeScaleMax) * 100))) : 50;
 
       this._analyticsState = {
         athletesCount: athletes.length,
@@ -1159,9 +1196,9 @@
                   <span class="vh-range-avg-tag">Avg ${avgRoster}</span>
                 </div>
                 ${rangeCols.map((col, idx) => {
-        const highPct = Math.max(18, Math.round((col.high / maxRoster) * 90));
-        const lowPct = Math.max(4, Math.round((col.low / maxRoster) * 40));
-        const pillH = Math.max(14, highPct - lowPct);
+        const highPct = col.high > 0 ? Math.max(18, Math.round((col.high / rangeScaleMax) * 90)) : 8;
+        const lowPct = col.low > 0 ? Math.max(4, Math.round((col.low / rangeScaleMax) * 40)) : 4;
+        const pillH = Math.max(10, highPct - lowPct);
         return `
                     <button 
                       type="button" 

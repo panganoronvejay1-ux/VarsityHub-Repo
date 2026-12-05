@@ -27,6 +27,18 @@
         catId = categoryOrId.id;
       }
 
+      // Check persisted admin-configured category schemas first
+      if (window.VH && window.VH.records && window.VH.records.categories && typeof window.VH.records.categories.list === 'function') {
+        const storedCat = window.VH.records.categories.list().find(function(c) {
+          return c.id === catId ||
+            (c.name && c.name.toLowerCase() === catId.toLowerCase()) ||
+            (c.code && c.code.toLowerCase() === catId.toLowerCase());
+        });
+        if (storedCat && Array.isArray(storedCat.statSchema) && storedCat.statSchema.length > 0) {
+          return storedCat.statSchema;
+        }
+      }
+
       // Check config defaults
       const defaults = window.VH.CONFIG ? window.VH.CONFIG.DEFAULT_CATEGORIES : [];
       const matched = defaults.find(function(c) {

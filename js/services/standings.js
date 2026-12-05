@@ -67,8 +67,8 @@
         return teamMap[key];
       }
 
-      // Always ensure the home team is represented when calculating overall or active division games
-      if (!targetDiv) {
+      // Ensure the home team is represented only when actual completed games exist
+      if (!targetDiv && categoryGames.length > 0) {
         getTeam(defaultHome);
       }
 

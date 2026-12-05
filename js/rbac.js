@@ -233,7 +233,7 @@
 
       if (!existingUser && cEmail) {
         const lastName = String(c.name || ('coach' + (idx + 1))).trim().split(/\s+/).pop().toLowerCase().replace(/[^a-z0-9]/g, '');
-        const baseHandle = cEmail.split('@')[0].replace(/[^a-z0-9._-]/g, '') || lastName || ('coach' + (idx + 1));
+        const baseHandle = (c.username && String(c.username).trim().toLowerCase()) || cEmail.split('@')[0].replace(/[^a-z0-9._-]/g, '') || lastName || ('coach' + (idx + 1));
         existingUser = {
           id: 'usr_' + c.id,
           coachRecordId: c.id,

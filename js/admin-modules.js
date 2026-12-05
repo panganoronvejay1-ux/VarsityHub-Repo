@@ -678,6 +678,11 @@
 
     const step1Html = `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${athletes.length === 0 ? `
+          <div class="md:col-span-2 p-4 rounded-xl border border-amber-300 bg-amber-50 text-xs text-amber-900">
+            <strong>No roster athletes enrolled yet.</strong> Enroll a student-athlete in <em>Players &amp; Coaches</em> or import via <em>Import CSV Record</em> first before featuring a player.
+          </div>
+        ` : ''}
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-vh-muted mb-2">1. Select Sport Category *</label>
           <select id="feat-select-category" class="vh-select" required>
@@ -2355,6 +2360,14 @@
       `Are you sure you want to permanently delete athlete record ${athlete.firstName} ${athlete.lastName} (#${athlete.jerseyNo})? This action cannot be reversed.`,
       function() {
         window.VH.records.athletes.remove(id);
+        if (window.VH.records.featuredPlayers) {
+          window.VH.records.featuredPlayers.list(fp => fp.athleteId === id).forEach(fp => {
+            window.VH.records.featuredPlayers.remove(fp.id);
+          });
+        }
+        if (window.VH.admin && typeof window.VH.admin.refreshSidebarBadges === 'function') {
+          window.VH.admin.refreshSidebarBadges();
+        }
         showToast(`Athlete ${athlete.firstName} ${athlete.lastName} removed.`);
         const mount = document.getElementById('admin-main-mount');
         renderPeopleModule(mount);
@@ -3462,13 +3475,12 @@
         'Reset Manual Overrides?',
         'Are you sure you want to clear all manual point/rank overrides for this category and revert purely to game scores?',
         function() {
-          const allGames = window.VH.records.games.list();
-          const calculatedTeams = window.VH.services.standings.calculateFromGames(allGames, categoryId);
           window.VH.records.standings.save(categoryId, {
-            teams: calculatedTeams,
+            teams: [],
             overrides: {},
             lastUpdated: new Date().toISOString()
           });
+          recalculateCategoryStandings(categoryId);
           showToast('Manual overrides cleared.');
           renderRanksModule(mount);
         }
@@ -5528,7 +5540,9 @@
           division: division,
           email: pick(row, ['email', 'mail'], name.toLowerCase().replace(/[^a-z0-9]+/g, '.') + '@apex.edu'),
           office: pick(row, ['office', 'room', 'location'], 'Athletics Complex'),
-          experienceYears: parseInt(pick(row, ['experienceyears', 'experience', 'years'], '5'), 10) || 5
+          experienceYears: parseInt(pick(row, ['experienceyears', 'experience', 'years'], '5'), 10) || 5,
+          portalPassword: pick(row, ['password', 'portalpassword'], 'coach2026'),
+          active: true
         });
         imported++;
       } else if (recordType === 'news') {
@@ -5551,6 +5565,14 @@
     updatedGameCategories.forEach(catId => {
       recalculateCategoryStandings(catId);
     });
+
+    if (recordType === 'coaches' && imported > 0 && window.VH.rbac && typeof window.VH.rbac.getUsers === 'function') {
+      window.VH.rbac.getUsers();
+    }
+
+    if (imported > 0 && window.VH.admin && typeof window.VH.admin.refreshSidebarBadges === 'function') {
+      window.VH.admin.refreshSidebarBadges();
+    }
 
     if (imported > 0 && window.VH.rbac && typeof window.VH.rbac.logAudit === 'function') {
       const user = (window.VH.auth && window.VH.auth.getUser()) || { userId: 'admin', fullName: 'Administrator', role: 'admin' };

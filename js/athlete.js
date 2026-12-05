@@ -201,7 +201,10 @@
       function renderDemoButtons(list) {
         const today = new Date().toISOString().split('T')[0];
         if (!list || list.length === 0) {
-          return '<div class="p-4 text-center text-xs text-vh-muted border border-dashed border-vh-border rounded-xl">No matching student-athlete accounts found.</div>';
+          const emptyMsg = allAthletes.length === 0
+            ? 'No student-athletes enrolled yet. Enroll a student or import a CSV in the Admin Console to activate login profiles.'
+            : 'No matching student-athlete accounts found.';
+          return `<div class="p-4 text-center text-xs text-vh-muted border border-dashed border-vh-border rounded-xl">${emptyMsg}</div>`;
         }
         return list.map(a => {
           const clr = window.VH.services.clearance.getClearance(a, today);
@@ -257,7 +260,7 @@
                       id="athlete-login-identifier"
                       name="identifier"
                       class="vh-input"
-                      placeholder="e.g., jordan.hayes@student.apex.edu or jordan.hayes"
+                      placeholder="e.g., first.last@student.apex.edu or username"
                       required
                       autocomplete="username"
                     >
@@ -493,6 +496,12 @@
     // 2. DASHBOARD VIEW (Bento Grid layout replacing screen)
     // =========================================================================
     renderDashboard: function (athlete, mount) {
+      if (!mount) return;
+      if (!athlete || !athlete.id) {
+        this.clearSession();
+        this.renderLoginView(mount);
+        return;
+      }
       if (window.VH.motion && typeof window.VH.motion.destroyAll === 'function') {
         window.VH.motion.destroyAll();
       }
@@ -545,15 +554,25 @@
       const pastGames = allGames.filter(g => g.status === 'Completed');
       pastGames.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-      // 5. Standings Context
-      const standingsRecord = window.VH.records.standings.get(athlete.categoryId);
-      const teams = standingsRecord?.teams || [];
-      const homeTeamStanding = teams.find(t => t.isHomeTeam) || teams[0];
-
-      // 5b. Assigned Coaches from Admin Dashboard (scoped to athlete's sport AND division)
+      // 5. Standings Context (division-scoped live standings)
       const athleteDiv = (window.VH.coachOps && typeof window.VH.coachOps.resolveAthleteDivision === 'function')
         ? window.VH.coachOps.resolveAthleteDivision(athlete, category)
         : (athlete.gender && String(athlete.gender).toLowerCase() === 'female' ? "Women's" : (athlete.gender && String(athlete.gender).toLowerCase() === 'male' ? "Men's" : 'All'));
+      const standingsRecord = window.VH.records.standings.get(athlete.categoryId) || {};
+      const allCatGames = window.VH.records.games.list();
+      const customTeams = (window.VH.records.teams && typeof window.VH.records.teams.list === 'function')
+        ? window.VH.records.teams.list(t => t.categoryId === athlete.categoryId)
+        : [];
+      const byDivStandings = (window.VH.services.standings && typeof window.VH.services.standings.calculateByDivision === 'function')
+        ? window.VH.services.standings.calculateByDivision(allCatGames, athlete.categoryId, category.teamName || 'APEX', standingsRecord.overrides, customTeams)
+        : { mens: standingsRecord.teams || [], womens: [] };
+      const divTeams = athleteDiv === "Women's"
+        ? (byDivStandings.womens || [])
+        : (athleteDiv === "Men's" ? (byDivStandings.mens || []) : [...(byDivStandings.mens || []), ...(byDivStandings.womens || [])]);
+      const teams = divTeams.length > 0 ? divTeams : (standingsRecord.teams || []);
+      const homeTeamStanding = teams.find(t => t.isHomeTeam) || teams[0];
+
+      // 5b. Assigned Coaches from Admin Dashboard (scoped to athlete's sport AND division)
       const assignedCoaches = (window.VH.records && window.VH.records.coaches && typeof window.VH.records.coaches.list === 'function')
         ? window.VH.records.coaches.list(c => {
           if (c.categoryId !== athlete.categoryId) return false;
@@ -954,13 +973,15 @@
 
               <div class="vh-ap-perf-grid">
                 ${schema.map(field => {
-              const athleteVal = athlete.stats ? athlete.stats[field.key] : null;
+              const rawVal = athlete.stats ? athlete.stats[field.key] : null;
+              const hasMetric = rawVal !== undefined && rawVal !== null && rawVal !== '';
+              const athleteVal = hasMetric ? rawVal : null;
               const metricAgg = aggregates.metrics[field.key];
               const squadAvg = metricAgg ? metricAgg.average : 0;
               const topVal = metricAgg ? metricAgg.max : (field.max || 100);
-              let pct = 50;
+              let pct = 0;
               if (athleteVal !== null && topVal > 0) {
-                pct = Math.min(100, Math.max(10, Math.round((athleteVal / topVal) * 100)));
+                pct = Math.min(100, Math.max(10, Math.round((Number(athleteVal) / topVal) * 100)));
               }
               return `
                     <div class="vh-ap-perf-tile">

@@ -533,7 +533,7 @@
                 </a>
                 <a href="#rosters" class="vh-hero-dock-item">
                   <div>
-                    <div class="vh-hero-dock-num">03 • 12+ SQUADS</div>
+                    <div class="vh-hero-dock-num">03 • ${allCategories.length} SPORTS</div>
                     <div class="vh-hero-dock-title">Official Rosters</div>
                   </div>
                   <span style="color:#C1FBD4;">${window.VH.utils.arrowIcon('right')}</span>
@@ -1041,7 +1041,11 @@
             </div>
 
             <div class="vh-about-coaches-grid">
-              ${coaches.map(c => {
+              ${coaches.length === 0 ? `
+                <div class="col-span-full p-8 text-center bg-white border border-dashed border-[#D4D4D8] rounded-2xl text-xs text-gray-500">
+                  No coaching staff profiles published yet. Appointed coaches will appear here automatically.
+                </div>
+              ` : coaches.map(c => {
                 const cat = categories.find(cat => cat.id === c.categoryId) || { name: c.categoryId };
                 const initials = String(c.name || 'CH').trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase();
                 return `
@@ -1087,7 +1091,9 @@
     // 3. NEWS VIEW (Matching media_1795325428105_dd354d38.jpg)
     // =======================================================================
     renderNewsView: function(mount) {
-      let news = window.VH.records.news.list();
+      let allNews = window.VH.records.news.list();
+      const totalNewsCount = allNews.length;
+      let news = allNews;
       const allCategories = ['ALL', 'Basketball', 'Volleyball', 'Administration'];
       
       news.forEach(item => {
@@ -1154,10 +1160,12 @@
           <div class="vh-viewer-contained">
           ${news.length === 0 ? `
             <div class="bg-white border border-[#E4E4E7] rounded-[20px] p-12 text-center text-gray-500">
-              <p class="text-base font-semibold text-[#0B1410] mb-1">No articles found in this category.</p>
-              <button type="button" onclick="window.VH.viewer.filterNews('ALL')" class="mt-3 vh-pill-btn text-xs">
-                Show All News
-              </button>
+              <p class="text-base font-semibold text-[#0B1410] mb-1">${totalNewsCount === 0 ? 'No news stories published yet.' : 'No articles found in this category.'}</p>
+              ${totalNewsCount > 0 ? `
+                <button type="button" onclick="window.VH.viewer.filterNews('ALL')" class="mt-3 vh-pill-btn text-xs">
+                  Show All News
+                </button>
+              ` : '<p class="text-xs text-gray-500 mt-1">Official press releases and match recaps published by Admin will appear here.</p>'}
             </div>
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

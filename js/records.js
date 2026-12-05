@@ -53,104 +53,19 @@
         }
         if (storageKey === (KEYS.ATHLETES || 'vh.v1.athletes')) {
           let modifiedAth = false;
-          const seededDivById = {
-            ath_bb_01: { division: "Men's", gender: 'Male' },
-            ath_bb_02: { division: "Men's", gender: 'Male' },
-            ath_bb_03: { division: "Men's", gender: 'Male' },
-            ath_bb_04: { division: "Men's", gender: 'Male' },
-            ath_vb_01: { division: "Women's", gender: 'Female' },
-            ath_vb_02: { division: "Women's", gender: 'Female' },
-            ath_vb_03: { division: "Women's", gender: 'Female' },
-            ath_vb_04: { division: "Women's", gender: 'Female' },
-            ath_soc_01: { division: "Men's", gender: 'Male' },
-            ath_soc_02: { division: "Men's", gender: 'Male' },
-            ath_soc_03: { division: "Men's", gender: 'Male' },
-            ath_soc_04: { division: "Men's", gender: 'Male' },
-            ath_swm_01: { division: "Women's", gender: 'Female' },
-            ath_swm_02: { division: "Men's", gender: 'Male' },
-            ath_swm_03: { division: "Women's", gender: 'Female' },
-            ath_swm_04: { division: "Men's", gender: 'Male' },
-            ath_trk_01: { division: "Men's", gender: 'Male' },
-            ath_trk_02: { division: "Women's", gender: 'Female' },
-            ath_trk_03: { division: "Men's", gender: 'Male' },
-            ath_trk_04: { division: "Women's", gender: 'Female' },
-            ath_ten_01: { division: "Men's", gender: 'Male' },
-            ath_ten_02: { division: "Women's", gender: 'Female' },
-            ath_ten_03: { division: "Men's", gender: 'Male' },
-            ath_ten_04: { division: "Women's", gender: 'Female' }
-          };
           items = items.map(ath => {
             let next = ath;
-            if (ath.photo === 'assets/news-basketball.jpg' || ath.photo === 'assets/hero-athletes.jpg' || ath.photo === 'assets/news-volleyball.jpg') {
-              modifiedAth = true;
-              next = Object.assign({}, next, { photo: '' });
-            }
-            const def = seededDivById[ath.id];
-            if (def && (!next.division || !next.gender)) {
-              modifiedAth = true;
-              next = Object.assign({}, next, {
-                division: next.division || def.division,
-                gender: next.gender || def.gender
-              });
+            if (!next.division && next.gender) {
+              const gLow = String(next.gender).toLowerCase();
+              const inferredDiv = gLow === 'female' ? "Women's" : (gLow === 'male' ? "Men's" : '');
+              if (inferredDiv) {
+                modifiedAth = true;
+                next = Object.assign({}, next, { division: inferredDiv });
+              }
             }
             return next;
           });
           if (modifiedAth) {
-            window.VH.storage.set(storageKey, items);
-          }
-        }
-        if (storageKey === (KEYS.FEATURED_PLAYERS || 'vh.v1.featured_players')) {
-          if (!items || items.length === 0) {
-            items = [
-              {
-                id: 'feat_01',
-                athleteId: 'ath_bb_01',
-                categoryId: 'cat_basketball',
-                performanceTitle: 'Conference Scoring & Playmaking Leader',
-                performanceHighlight: '24.5 PPG • 7.8 APG • 48.6% FG',
-                performanceStats: [
-                  { label: 'PPG', value: '24.5' },
-                  { label: 'APG', value: '7.8' },
-                  { label: 'RPG', value: '5.2' },
-                  { label: 'FG%', value: '48.6%' }
-                ],
-                quoteOrNotes: 'Recorded 34 points and 8 assists against Metro State with 3 clutch fourth-quarter steals.',
-                order: 1,
-                active: true
-              },
-              {
-                id: 'feat_02',
-                athleteId: 'ath_vb_01',
-                categoryId: 'cat_volleyball',
-                performanceTitle: 'Regional Spike Leader & Defense Anchor',
-                performanceHighlight: '18.4 Kills • 14.2 Digs • .342 Hit%',
-                performanceStats: [
-                  { label: 'Kills', value: '18.4' },
-                  { label: 'Digs', value: '14.2' },
-                  { label: 'Aces', value: '2.8' },
-                  { label: 'Hit%', value: '.342' }
-                ],
-                quoteOrNotes: 'Dominant showing in the 5-set victory over Valley Phoenix with 22 kills and 4 service aces.',
-                order: 2,
-                active: true
-              },
-              {
-                id: 'feat_03',
-                athleteId: 'ath_soc_01',
-                categoryId: 'cat_soccer',
-                performanceTitle: 'Golden Boot Contender & Playmaker',
-                performanceHighlight: '12 Goals • 9 Assists • 3 Game Winners',
-                performanceStats: [
-                  { label: 'Goals', value: '12' },
-                  { label: 'Assists', value: '9' },
-                  { label: 'Shots', value: '46' },
-                  { label: 'Shot%', value: '26.1%' }
-                ],
-                quoteOrNotes: 'Notched a hat-trick and assisted the stoppage-time decider against Coastal FC.',
-                order: 3,
-                active: true
-              }
-            ];
             window.VH.storage.set(storageKey, items);
           }
         }
@@ -332,7 +247,7 @@
       };
       repo.listResolved = function(filterFn) {
         const list = this.list(filterFn);
-        return list.map(item => this.resolve(item));
+        return list.map(item => this.resolve(item)).filter(resolved => Boolean(resolved && resolved.athlete));
       };
       return repo;
     })(),
